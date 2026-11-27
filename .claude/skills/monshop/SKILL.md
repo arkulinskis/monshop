@@ -127,6 +127,8 @@ approvals/rejections email the owner (Email service).
 - **New demo content:** `seed.py` with `is_demo=True`.
 - **Restyle:** tokens at the top of app.css, fonts in head_html, spinner in theme.css, `LEGAL_THEME` in startup.py.
 
+- **Gate a paid shop feature** (branch `payments`, e.g. promoted specials once built): server `from . import Subscriptions` and `if not Subscriptions.active(owner): ...` (fail with `Subscriptions.LOCKED_MESSAGE`); page side `if not subscription.gate("Promoted specials"): return`. Shoppers never pay. Gate off = no change. `tools/ui/plans.js` here signs in through the header dialog (MonShop has no #auth page).
+
 ## Gotchas
 
 - New columns are read with `common.col()` and written with `common.set_col()` so the live app keeps working before

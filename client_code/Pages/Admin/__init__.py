@@ -36,6 +36,11 @@ class Admin(AdminTemplate):
         state.set_control_attr(self.auto_shop, "aria-label", "Auto-approve new shops")
         state.set_control_attr(self.auto_food, "aria-label", "Auto-approve new restaurants, cafés and bars")
 
+    @handle("plans_button", "click")
+    def plans_button_click(self, **event_args):
+        from ...Dialogs.PlanAdmin import PlanAdmin
+        alert(PlanAdmin(), buttons=[], role="app-dialog", large=True)
+
     @handle("", "show")
     def form_show(self, **event_args):
         if self._shown:

@@ -56,6 +56,14 @@ The map search runs in the browser (`theme/assets/monshop.js`) over the shops in
 shelves. It ignores accents (`maiznica` finds Maiznīca), tolerates typos (`sourdugh`), and supports wildcards:
 `*` for any run of letters (`ceram*`) and `?` for exactly one (`b?gel`).
 
+## Shop plan ($19 a month, installed, nothing gated yet)
+
+Shoppers never pay. The plan for shops is "promoted specials at the top of the map and list", which isn't built yet
+(places sort by distance and every shop posts specials for free), so the monthly-plan kit is installed but **nothing is
+gated**. It is off until the App Secret `stripe_secret_key` is set; Admin -> Paid plans shows plans and trials.
+Kit: `server_code/Subscriptions.py`, `client_code/subscription.py`, prices in `server_code/subscriptions_config.py`.
+Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+
 ## Where things live
 
 | Path | What |
