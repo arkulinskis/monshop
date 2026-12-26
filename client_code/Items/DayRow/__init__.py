@@ -5,7 +5,7 @@ from ... import state
 
 
 class DayRow(DayRowTemplate):
-    """One weekday's special on the Plan page: value() is what's typed."""
+    """One weekday's special on the Plan page: line() is (day key, what's typed)."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -14,5 +14,5 @@ class DayRow(DayRowTemplate):
         state.set_control_attr(self.box, "aria-label", "%s's special" % self.item["label"])
         state.set_control_attr(self.box, "maxlength", "140")
 
-    def value(self):
-        return (self.box.text or "").strip()
+    def line(self):
+        return self.item["key"], (self.box.text or "").strip()

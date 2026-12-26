@@ -64,8 +64,9 @@ class Street(StreetTemplate):
         open_n = sum(1 for p in self.walk if (p.get("open_state") or {}).get("open"))
         state.text(self.dom_nodes["sum"], "%s on this walk, %d open right now." % (fmt.plural(len(self.walk), "shop"), open_n))
         self.walk_panel.items = [{"p": p, "i": i} for i, p in enumerate(self.walk)]
-        self.scene.show_shops([shop_json(p) for p in self.walk])
-        self._focus(0)
+        start = next((i for i, p in enumerate(self.walk) if (p.get("open_state") or {}).get("open")), 0)
+        self.scene.show_shops([shop_json(p) for p in self.walk], start)
+        self._focus(start)
 
     def _open(self, pid):
         router.go("shop/%s" % pid)

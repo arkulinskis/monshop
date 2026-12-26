@@ -1,5 +1,3 @@
-import typing
-
 from anvil import *
 
 from ._anvil_designer import PlanTemplate
@@ -89,8 +87,7 @@ class Plan(PlanTemplate):
     # ------------------------------------------------------------ the week of specials
     @handle("week_button", "click")
     def week_button_click(self, **event_args):
-        rows = [typing.cast(typing.Any, row) for row in self.day_panel.get_components()]
-        week = {row.item["key"]: row.value() for row in rows}
+        week = dict(getattr(row, "line")() for row in self.day_panel.get_components())
         if not any(week.values()):
             state.toast("Write at least one day.", "error")
             return

@@ -521,7 +521,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .sk-stat .l { color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
 .sk-word { background: var(--ink); color: #fff; border-radius: 22px; padding: 18px 20px; }
 .sk-word .w { font-family: var(--head); font-weight: 800; font-size: 30px; color: var(--sun); }
-.sk-meter { height: 10px; border-radius: 999px; background: var(--bg-2); overflow: hidden; }
+.sk-meter { margin-bottom: 14px; height: 10px; border-radius: 999px; background: var(--bg-2); overflow: hidden; }
 .sk-meter > i { display: block; height: 100%; background: var(--teal); border-radius: 999px; }
 .sk-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
 .sk-item .acts { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
@@ -1236,3 +1236,20 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
   .walk-row { flex-wrap: wrap; } .day-row { grid-template-columns: 92px 1fr; }
 }
 @media (min-width: 861px) and (max-width: 1080px) { .ms-nav a { padding: 8px 9px; font-size: 14px; } }
+
+/* open sections instead of cards on Shop details and the shop page's facts */
+.open-form .ms-card, .sp-side .sp-info { background: none; box-shadow: none; border: 0; border-radius: 0; padding: 26px 0; }
+.open-form .ms-card + .ms-card { border-top: 1px solid var(--line-2); } .open-form .ms-card.mt { margin-top: 0; }
+.sp-side .sp-info { padding: 4px 6px; }
+.sk-compose .prev.cover-prev { aspect-ratio: 16 / 6; }
+.sk-item .acts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); } .sk-item .acts button { width: 100%; padding: 7px 0; }
+.sk-item .acts > * { min-width: 0; }
+.mp-count { align-items: baseline; flex-wrap: wrap; } .mp-count > * { margin-block: 0 !important; }
+@media (max-width: 900px) {
+  .lh-street { height: auto; min-height: 0; background: none; } .lh-street .s3 { height: 400px; background: linear-gradient(#FFF8EF, #DCEBF0 30%, #FBEFDF 80%); }
+  .lh-bar { position: static; box-shadow: none; background: none; border-radius: 0; padding: 12px 16px 0; }
+  .lh-arrows button { width: 44px; height: 44px; }
+  .ask-bar .anvil-role-ms-btn, .ask-bar .anvil-role-ms-btn > button { width: 100%; }
+  .st .demo-note { margin-inline: 16px; padding: 10px 14px; } .st-head, .st-card, .st-all, .anvil-role-walk-rows { padding-inline: 16px; }
+  .plan .anvil-role-walk-rows, .ask .anvil-role-walk-rows { padding-inline: 0; }
+}

@@ -120,6 +120,14 @@ def same_place(name, lat, lng, osm_ref=None, but=None):
   return [p for p in found.values() if p != but and p["status"] != "rejected" and not p["is_demo"]]
 
 
+def home_currency(tz):
+  """The price sign a new shop starts with, from its time zone. Shop details changes it."""
+  tz = tz or ""
+  signs = {"Europe/London": "£", "Europe/Zurich": "CHF", "Europe/Warsaw": "zł", "Europe/Stockholm": "kr", "Europe/Oslo": "kr",
+           "Europe/Copenhagen": "kr", "Asia/Tokyo": "¥", "Asia/Kolkata": "₹", "Asia/Calcutta": "₹"}
+  return signs.get(tz) or ("$" if tz.startswith(("America/", "Australia/", "Pacific/Auckland")) else "€")
+
+
 @tables.in_transaction
 def _add_place(u, f, extra, auto):
   if len(app_tables.places.search(owner=u)) >= MAX_PLACES_PER_USER and not u["is_admin"]:
@@ -128,7 +136,7 @@ def _add_place(u, f, extra, auto):
   p = app_tables.places.add_row(
     owner=u, status="approved" if auto else "pending", created=t, updated=t, reviewed_at=t if auto else None,
     views=0, bookmarks=0, passes_shown=0, is_demo=False, color=random.choice(COLORS),
-    currency=f.pop("currency", None) or "€", **f)
+    currency=f.pop("currency", None) or home_currency(extra.get("tz") or f.get("tz")), **f)
   _write_extra(p, extra)
   refresh_search_text(p)
   return p

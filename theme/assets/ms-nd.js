@@ -261,8 +261,10 @@
         if (world) { sc.remove(world); world.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); }
         world = new T.Group(); sc.add(world); ctx.pickables.length = 0; shops = [];
         var x = 0, kit = Kit(T), list = state.data.shops, single = state.data.single;
+        var last = '';
         list.forEach(function (s, i) {
-          var f = front(T, mats, s, redraw); x += f.W / 2; f.x = x; f.group.position.set(x, 0, single ? 0 : (hash(s.name) % 3) * -0.09); x += f.W / 2 + 0.06;
+          var c = s.color; if (c === last) c = 'g' + ((+String(c).slice(1) || 1) + 2) % 8; if (c === 'g0') c = 'g8'; last = c;   // two neighbours never share a colour
+          var f = front(T, mats, Object.assign({}, s, { color: c }), redraw); x += f.W / 2; f.x = x; f.group.position.set(x, 0, single ? 0 : (hash(s.name) % 3) * -0.09); x += f.W / 2 + 0.06;
           if (!single && i % 3 === 0 && i < list.length - 1) lamp(T, kit, f.x + f.W / 2); if (!single && i % 3 === 1) bench(kit, f.x);
           world.add(f.group); shops.push(f); ctx.pickables.push(f.hit);
         });
