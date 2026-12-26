@@ -119,6 +119,8 @@
     if (tile) await dialog('post', tile, /Visit the shop page/);
     await open('#fresh', /fresh/, () => $$('.fr-card').length > 0 || /Nothing posted/.test($('.ms-main').innerText));
     await open('#saved', /Create my free account/);
+    await open('#street', /Walk down the street/, () => $$('.walk-row').length > 0);
+    await open('#ask', /Ask the street/);
     await open('#sell', /Put your shop on the map/);
     await open('#council', /Ideas & roadmap/, () => $$('.cn-idea').length > 0);
     await open('#shop/999_999', /door is closed/, () => /door is closed/.test($('.ms-main').innerText));
@@ -158,6 +160,8 @@
     check('dashboard ' + location.hash, /On the board today/);
     const dash = location.hash;
     await open(dash + '/settings', /Shop details/, () => /Cover photo/.test($('.ms-main').innerText) && $('.ap-map .leaflet-container'));
+    await open(dash + '/counter', /counted today/);
+    await open(dash + '/plan', /Set it once/, () => $$('.day-row').length === 7);
     await open('#sell/new', /Open another place|What are you/);
     await open('#council', /Suggest an idea/);
     await open(dash, /Snap & post/, () => /Snap & post/.test($('.ms-main').innerText));

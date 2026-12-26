@@ -205,7 +205,13 @@ for v in T.visits.search(user=ana):  # yesterday's visit
 as_user(ben)
 r = call("count_visit", bike, mid, p2["code"])
 assert r["result"]["earned"] == "Free tube" and r["passes"][0]["card"]["due"] == ["Free tube"]
-assert "longer" in refused("set_reward", bike, 9, "Free tube")
+card = next(b for b in T.bookmarks.search(user=ana) if b["stamps"] is not None)
+card["stamps"] = 1
+assert "longer" in refused("set_reward", bike, 9, "Free tube"), "someone is collecting"
+call("set_reward", bike, None, "")
+assert "longer" in refused("set_reward", bike, 9, "Free tube"), "switching it off and on doesn't stretch it either"
+card["stamps"] = 0
+assert call("set_reward", bike, 9, "Free tube")["every"] == 9, "nobody is collecting: any length"
 call("set_reward", bike, None, "")
 assert call("give_reward", bike, mid, p2["code"])["given"] == "Free tube", "an earned reward survives the end of the card"
 assert "already" in refused("give_reward", bike, mid, p2["code"])

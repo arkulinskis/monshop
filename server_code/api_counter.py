@@ -184,8 +184,9 @@ def set_reward(place_id, every=None, text=None):
   """every visits earn text. text empty = no card any more. Rewards people have already earned stay theirs."""
   p = owned_place(place_id)
   text = clean(text, 60)
+  old = col(p, "reward")   # kept (without its text) while the card is off, so off and on again can't stretch it
   if not text:
-    value = None
+    value = {"every": old["every"], "text": ""} if old else None
   else:
     if not Lifetime.unlocked(current_user()):
       raise anvil.server.PermissionDenied("The regulars card is part of the shopkeeper pack.")
@@ -195,13 +196,13 @@ def set_reward(place_id, every=None, text=None):
       n = 0
     if not 2 <= n <= 50:
       raise Exception("Pick between 2 and 50 visits.")
-    old = reward_of(p)
-    if old and n > old["every"]:
+    collecting = app_tables.bookmarks.search(place=p, stamps=q.greater_than_or_equal_to(1))
+    if old and n > old["every"] and any(True for _ in collecting):
       raise Exception("People are already collecting towards %d visits. You can make it shorter, not longer." % old["every"])
     value = {"every": n, "text": text}
   if not set_col(p, "reward", value):
     raise Exception("This can't be saved until MonShop's database is updated. Try again later.")
-  if value:
+  if text:
     _settle(rid(p), value)
   return reward_of(p)
 

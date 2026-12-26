@@ -71,9 +71,7 @@ class Sell(SellTemplate):
         for box in (d["pitch_words"], d["pitch_steps"], d["lang_note"]):
             state.set_node_attr(box, "lang", lang)
         for box in (d["pitch_words"], d["pitch_steps"]):
-            marked = box.querySelectorAll("[data-t]")
-            for i in range(marked.length):
-                el = marked.item(i)
+            for el in getattr(box, "querySelectorAll")("[data-t]"):
                 state.text(el, words[str(el.getAttribute("data-t"))])
         self.claim_note.text, self.join_button.text, self.login_button.text = words["claim"], words["join"], words["login"]
         state.text(d["lang_note"], words["note"])

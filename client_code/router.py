@@ -112,10 +112,13 @@ def show():
     form_cls, kwargs, nav, mode, title = _pick(parts)
     window.document.title = title
     window.UI_READY = False
+    _r["turn"] = turn = _r.get("turn", 0) + 1
     old = _r["page"]
     if old is not None and hasattr(old, "leave"):
         old.leave()
     page = form_cls(**kwargs)
+    if turn != _r["turn"]:
+        return  # they moved on while this page was loading: the newer one is the page to show
     _r["page"] = page
     anvil.open_form(page)
     shell = getattr(page, "layout", None)
