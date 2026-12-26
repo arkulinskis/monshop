@@ -21,6 +21,12 @@ description: Context, workflow and recipes for MonShop (monshop.ca, folder monsh
   pins + list, wishes, "I run this place" claims (`#sell/new/osm/<type>/<id>`), Admin -> Wishes. **Shop web pages**
   `/s/<id>` + `/shops` and the window poster `#sell/<id>/poster`.
 
+- **New Dawn** (2026-12-25): Ask the street (`api_asks.py`, `#ask`), Counter + counted visits + regulars card
+  (`api_counter.py`, `#sell/<id>/counter`), Set it once (`#sell/<id>/plan`), 3D street (`Components/Street3D`,
+  `theme/assets/ms-nd.js`, `#street`), shopkeeper pack $49 once (`Lifetime.py`, `lifetime_config.py`). Rules: demo shops are
+  always labelled and never asked; claims always wait for a person; shoppers never pay. `window.msTest`
+  (startup.py) exists on localhost only, for `tools/ui/seed.js`.
+
 **Where it lives:**
 - Folder `C:\Users\arkvi\Documents\CLAUDE\monshop-forms\` = the git clone of **github.com/arkulinskis/monshop**, branch
   `master`. "git" layout: the folder *is* the Anvil app. Anvil pulls master; pushing is the deploy.

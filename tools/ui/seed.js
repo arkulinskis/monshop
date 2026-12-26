@@ -5,7 +5,7 @@
   const T = window.msTest, pw = 'Ms-seed-93Kx-7q', tag = Date.now() + Math.floor(Math.random() * 1e6);
   const py = (o) => o, call = async (...a) => { const r = await T.call(...a); return r; };
   try {
-    if (!/True/.test(await T.up('Admin', 'admin@example.com', pw))) await T.in('admin@example.com', pw);
+    if (!/'ok': True/.test(await T.up('Admin', 'admin@example.com', pw))) await T.in('admin@example.com', pw);
     await call('set_auto_approve', 'shop', true); await call('set_auto_approve', 'restaurant', true); await T.out();
     const la = 45.52 + (tag % 997) / 9970, ln = -73.58 + (tag % 991) / 9910, keeper = 'keep' + tag + '@example.com', shopper = 'shop' + tag + '@example.com';
     const make = (name, kind, category, emoji, dx, hours) => call('create_place', { name: name, kind: kind, category: category, emoji: emoji, address: 'Sample street ' + dx, lat: la, lng: ln + dx * 0.0004, hours: hours, tz: 'America/Toronto', tagline: 'Sample shop for testing' });

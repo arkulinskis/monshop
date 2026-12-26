@@ -31,6 +31,24 @@ MonShop is a two-sided neighbourhood app built on [Anvil](https://anvil.works).
   the link and opens a printable **window poster** (A4, A5 or US Letter, a big QR code, plus a 1080x1920 picture for
   stories); poster scans and page visits are counted per week. Demo places are marked noindex and stay off /shops.
 
+### Added 2026-12-25 (New Dawn)
+
+- **Ask the street** (`#ask`). "Do you have a 28 inch inner tube?" goes once to up to 12 live shops within 3 km (or to one
+  shop from its page). Shopkeepers answer on the dashboard with **Yes**, **Yes, I'll put it aside** (until a time) or **Not
+  today**. The shop sees a first name only when it puts something aside; the asker's location is not stored. Six questions a
+  day, open for 48 hours, demo shops are never asked, and a shop can switch questions off.
+- **Counter** (`#sell/<id>/counter`). Open passes show up on the shopkeeper's own screen with a four-digit code. One tap
+  counts the visit, once per person per day. Opening a pass at home, a screenshot or a second till counts nothing.
+- **Set it once** (`#sell/<id>/plan`). Days off ahead (free), a **week of specials** and a **card for regulars**
+  (both in the shopkeeper pack).
+- **The street in 3D** (`#street`, the dashboard, the landing page). Real shopfronts in walking order, shutter down when
+  closed, today's special on the board, posts in the window (`theme/assets/ms-nd.js`). Every shop is also a plain row.
+- **Claims and twins.** "I run this place" always waits for a person, the same shop can't be opened twice, and a big
+  rename or a move of over 300 m goes back to the approval queue.
+- **Demo shops say so** on the map, list, street and their page. New shops start with the price sign of their time zone.
+- **Shopkeeper pack, $49 once** (`server_code/lifetime_config.py`). Off, so everything is free, until the App Secret
+  `stripe_secret_key` is set. Shoppers never pay.
+
 ## Opening it in Anvil
 
 This repo is the Anvil app itself. In the Anvil editor, pull the latest commit from GitHub (or "Clone from GitHub"
@@ -48,7 +66,7 @@ Council ideas) is created so the app never looks empty. Remove it any time from 
 1. A shopper bookmarks a place (they need a free account).
 2. At the counter they open their **live pass**: moving stripes and a ticking clock, so a screenshot doesn't pass.
 3. The pass shows **today's word** (e.g. 🦒 GIRAFFE). The shopkeeper sees the same word on their dashboard. It
-   changes every day and differs per place. Each day's first pass show counts as a visit in the shop's stats.
+   changes every day and differs per place. The visit counts when the shopkeeper taps **Count this visit** on the Counter.
 
 ## Search
 
