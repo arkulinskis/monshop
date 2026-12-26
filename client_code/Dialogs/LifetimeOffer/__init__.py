@@ -3,7 +3,7 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import LifetimeOfferTemplate
-from ... import lifetime
+from ... import lifetime, state
 
 
 class LifetimeOffer(LifetimeOfferTemplate):
@@ -45,7 +45,8 @@ class LifetimeOffer(LifetimeOfferTemplate):
     def buy_button_click(self, **event_args):
         if self.s.get("state") == "signed_out":
             self.raise_event("x-close-alert", value=None)
-            window.location.hash = "#auth"
+            if state.ask_login("login"):  # this app signs in with a dialog, not a page
+                lifetime.offer()
             return
         self.buy_button.enabled = False
         self.buy_button.text = "Opening Stripe..."
