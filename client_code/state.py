@@ -112,7 +112,9 @@ def call(fn, *args, quiet=False):
             if ask_login():
                 return call(fn, *args, quiet=quiet)
             return FAIL
-        if not quiet:
+        if quiet:
+            print("%s failed: %s" % (fn, msg))
+        else:
             toast(msg or "Something went wrong. Try again?", "error")
         return FAIL
 

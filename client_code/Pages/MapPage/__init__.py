@@ -99,14 +99,17 @@ class MapPage(MapPageTemplate):
         if not state.saved_loc():
             state.toast("Showing the MonShop demo street in Riga. Allow location to see shops near you.")
 
-    def load(self, lat, lng, radius):
+    def load(self, lat, lng, radius, again=True):
         self.count_label.text = "Looking around…"
         res = state.call("get_map_data", lat, lng, radius, state.tz(), quiet=True)
         if res is state.FAIL:
-            self.count_label.text = "Couldn't load places. Check your connection."
+            self.count_label.text = "Couldn't load places. Trying once more…" if again else "Couldn't load places. Check your connection, then move the map or reload."
+            if again:
+                window.setTimeout(lambda: self.load(lat, lng, radius, False), 2500)
             return
         self.loaded = (lat, lng, radius)
         self.places = res.get("places") or []
+        self.walk_link.visible = bool(self.places)
         self.anywhere = res.get("anywhere")
         self.by_id = {p["id"]: p for p in self.places}
         self.area_button.visible = False
@@ -405,7 +408,7 @@ class MapPage(MapPageTemplate):
         self.ghost_panel.items = shown[:GHOST_LIST_MAX] if d["ghost_box"].open else []
         self.ghost_hint.visible = bool(shown) and not self.places
         if shown and not self.places:
-            self.ghost_hint.text = ("But %s near here %s on MonShop yet. Ask them to join: tap a grey pin, or open the "
+            self.ghost_hint.text = ("But %s near here %s on MonShop yet. Ask them to join: tap a grey dot, or open the "
                                     "list below." % (fmt.plural(len(shown), "shop"), "isn't" if len(shown) == 1 else "aren't"))
 
     def ghost_toggle(self, event):

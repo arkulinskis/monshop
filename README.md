@@ -45,6 +45,9 @@ MonShop is a two-sided neighbourhood app built on [Anvil](https://anvil.works).
   closed, today's special on the board, posts in the window (`theme/assets/ms-nd.js`). Every shop is also a plain row.
 - **Claims and twins.** "I run this place" always waits for a person, the same shop can't be opened twice, and a big
   rename or a move of over 300 m goes back to the approval queue.
+- **Invite a shop.** From a grey pin's row (or an empty map) a shopper gets a QR code the shopkeeper scans, plus a message in
+  English, French or Latvian. It opens the pitch with that shop's own name already on a 3D shop sign, then the filled-in claim
+  form. Pins of shops that aren't on MonShop yet are small dots until you zoom in.
 - **Demo shops say so** on the map, list, street and their page. New shops start with the price sign of their time zone.
 - **Shopkeeper pack, $49 once** (`server_code/lifetime_config.py`). Off, so everything is free, until the App Secret
   `stripe_secret_key` is set. Shoppers never pay.

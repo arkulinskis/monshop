@@ -51,6 +51,10 @@ class Sell(SellTemplate):
         if not state.logged_in():
             self.pitch.visible = True
             self.try_box.text = state.stored("shop_name") or ""
+            if self.claim:  # they scanned a neighbour's invite: their own name is already on the sign
+                g = state.claim() or state.call("get_osm_place", self.claim, quiet=True)
+                if g and g is not state.FAIL:
+                    self.try_box.text = g.get("name") or ""
             self._try_sign()
         else:
             self.load()
