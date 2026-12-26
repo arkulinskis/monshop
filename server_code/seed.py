@@ -3,6 +3,7 @@ and can be removed from the admin page in one click."""
 import random
 from datetime import timedelta
 
+import anvil.tables as tables
 from anvil.tables import app_tables
 
 from .common import now, get_setting, set_setting, refresh_search_text
@@ -152,7 +153,9 @@ def _update_demo_ideas():
       i["admin_note"] = "Planned next. Video is heavier, so we'll keep it short."
 
 
+@tables.in_transaction
 def seed_demo():
+  """One transaction: two first visitors at the same moment must not build the street twice."""
   set_setting("demo_seeded", True)
   set_setting("demo_ideas_v2", True)
   if len(app_tables.places.search(is_demo=True)):

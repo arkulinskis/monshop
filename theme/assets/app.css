@@ -1277,3 +1277,4 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
 @media (max-width: 600px) { .anvil-role-fr-grid > div { columns: 2; column-gap: 12px; } .fr-card .shop { flex-wrap: wrap; row-gap: 0; } }
 
 .s3.s3-night, .s3-night { background: linear-gradient(#1F2547, #454577 55%, #B9836F 96%); }
+@media (max-width: 600px) { .anvil-role-sp-shelf > div { grid-template-columns: 1fr 1fr; gap: 14px 12px; } }
