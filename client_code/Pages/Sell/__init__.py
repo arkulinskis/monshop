@@ -6,6 +6,7 @@ from anvil.js import window
 from ._anvil_designer import SellTemplate
 from ... import catalog, fmt, photos, router, state
 from ...Components.Street3D import shop_json
+from ...pitch_words import WORDS
 
 SPECIAL_FOR = [("today", "Until tonight"), ("3d", "3 days"), ("week", "A week"), ("none", "Until I clear it")]
 FLIP_TOAST = {"pinned": ("📌 Pinned to the top", "Unpinned"), "special": ("✨ Marked as special", "No longer special"),
@@ -17,7 +18,7 @@ class Sell(SellTemplate):
     Snap & post button (photo shrunk on the phone, then Dialogs/Composer), the top-20 shelf (Items/ShelfItem: edit,
     pin, special, sold out, delete), today's special, today's member word, numbers and the Council."""
 
-    def __init__(self, place_id=None, claim=None, **properties):
+    def __init__(self, place_id=None, claim=None, lang="", **properties):
         super().__init__(**properties)
         self.place_id = place_id
         self.claim = claim or state.stored("claim")
@@ -42,6 +43,7 @@ class Sell(SellTemplate):
         self._try_timer = state.loose(None)
         self.until_row.visible = False
         self.claim_note.visible = bool(self.claim)
+        self._speak(lang)
 
     @handle("", "show")
     def form_show(self, **event_args):
@@ -60,6 +62,22 @@ class Sell(SellTemplate):
             self.load()
 
     # ------------------------------------------------------------ signed out: the pitch
+    def _speak(self, lang):
+        """The pitch in the language of the invite they scanned (client_code/pitch_words.py)."""
+        words, d = WORDS.get(lang), self.dom_nodes
+        state.show(d["lang_note"], bool(words))
+        if not words:
+            return
+        for box in (d["pitch_words"], d["pitch_steps"], d["lang_note"]):
+            state.set_node_attr(box, "lang", lang)
+        for box in (d["pitch_words"], d["pitch_steps"]):
+            marked = box.querySelectorAll("[data-t]")
+            for i in range(marked.length):
+                el = marked.item(i)
+                state.text(el, words[str(el.getAttribute("data-t"))])
+        self.claim_note.text, self.join_button.text, self.login_button.text = words["claim"], words["join"], words["login"]
+        state.text(d["lang_note"], words["note"])
+
     def _try_sign(self):
         """Their name on a 3D shopfront while they type. The opening form starts with it too (Pages/Onboard)."""
         self._try_timer = None

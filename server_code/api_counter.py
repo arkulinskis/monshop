@@ -113,7 +113,7 @@ def get_counter(place_id):
     u = b["user"]
     if u is None or u == p["owner"] or not col(b, "pass_code"):
       continue
-    out.append({"id": rid(b), "name": u["display_name"] or "MonShop member", "code": b["pass_code"],
+    out.append({"id": rid(b), "name": (u["display_name"] or "Member").split(" ")[0], "code": b["pass_code"],
                 "counted": _counted_today(u, p), "card": card_of(p, b)})
   n = len(app_tables.visits.search(place=p, day=place_day(p).isoformat(), counted=q.not_(None)))
   return {"passes": out, "today": n, "word": word_of_day(p), "name": p["name"], "emoji": p["emoji"] or "🛍️",

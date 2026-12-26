@@ -102,7 +102,7 @@ def _sell(parts):
         from .Pages.Onboard import Onboard
         return Onboard, {"first": True}, "sell", "", "Open your place · MonShop"
     from .Pages.Sell import Sell
-    kwargs = {"place_id": arg if state.logged_in() and arg != "new" else None, "claim": osm_ref}
+    kwargs = {"place_id": arg if state.logged_in() and arg != "new" else None, "claim": osm_ref, "lang": parts[-1]}
     return Sell, kwargs, "sell", "", "My shop · MonShop"
 
 

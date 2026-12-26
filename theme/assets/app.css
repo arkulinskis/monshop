@@ -1275,3 +1275,5 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
 .fr-card { background: none; box-shadow: none; border-radius: 20px; overflow: visible; } .fr-card .ms-tile { border-radius: 20px; } .fr-card .bd { padding: 9px 4px 6px; }
 @media (hover: hover) and (pointer: fine) { .fr-card:hover { box-shadow: none; } }
 @media (max-width: 600px) { .anvil-role-fr-grid > div { columns: 2; column-gap: 12px; } .fr-card .shop { flex-wrap: wrap; row-gap: 0; } }
+
+.s3.s3-night, .s3-night { background: linear-gradient(#1F2547, #454577 55%, #B9836F 96%); }

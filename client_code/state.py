@@ -232,7 +232,7 @@ def invite(ref="", name=""):
     from .fmt import SITE
     host = str(window.location.hostname or "")
     base = str(window.location.origin) if host in ("localhost", "127.0.0.1") else SITE
-    url = base + ("/#sell/new/osm/" + ref if ref else "/#sell")
+    url = base + ("/#sell/new/osm/" + ref if ref else "/#sell/new")
     anvil.alert(Invite(url=url, name=name), buttons=[], role="app-dialog")
 
 

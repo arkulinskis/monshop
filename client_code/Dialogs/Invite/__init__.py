@@ -29,21 +29,24 @@ class Invite(InviteTemplate):
         state.text(self.dom_nodes["how"], "In the shop? Let them scan this. It opens the form with their name and address "
                    "filled in." if name else "In the shop? Let them scan this. It opens the shop form on their phone.")
         self.lang_panel.add_event_handler("x-pick", self._pick)
-        try:
-            window.ms.loadScript("_/theme/ms-qr.js")
-            self.dom_nodes["qr"].innerHTML = window.ms.qrSvg(url)
-        except Exception as e:
-            print("Invite QR: %r" % (e,))
-            state.text(self.dom_nodes["qr"], "The QR code couldn't load. The message below has the link.")
         self._draw()
 
+    def _link(self):
+        return self.url + ("" if self.lang == "en" else "/" + self.lang)  # the page they land on speaks it too
+
     def _message(self):
-        return TEXTS[self.lang][1].format(shop=self.shop or NOBODY[self.lang], url=self.url)
+        return TEXTS[self.lang][1].format(shop=self.shop or NOBODY[self.lang], url=self._link())
 
     def _draw(self):
         self.lang_panel.items = [{"key": k, "label": v[0], "on": k == self.lang, "roles": ["ms-chip", "t"]}
                                  for k, v in TEXTS.items()]
         state.text(self.dom_nodes["text"], self._message())
+        try:
+            window.ms.loadScript("_/theme/ms-qr.js")
+            self.dom_nodes["qr"].innerHTML = window.ms.qrSvg(self._link())
+        except Exception as e:
+            print("Invite QR: %r" % (e,))
+            state.text(self.dom_nodes["qr"], "The QR code couldn't load. The message below has the link.")
         state.set_node_attr(self.dom_nodes["text"], "lang", self.lang)
 
     def _pick(self, key, **event_args):

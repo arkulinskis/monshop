@@ -1,3 +1,4 @@
+import datetime
 import json
 
 from anvil import *
@@ -35,7 +36,8 @@ class Street3D(Street3DTemplate):
         self._mount(json.dumps(json.loads(window.JSON.stringify(window.msStreet.example))) if window.get("msStreet") else "")
 
     def show_shops(self, shops, start=0):
-        self._mount(json.dumps({"shops": shops, "start": start}))
+        hour = datetime.datetime.now().hour
+        self._mount(json.dumps({"shops": shops, "start": start, "night": hour >= 18 or hour < 7}))
 
     def show_one(self, shop):
         self._mount(json.dumps({"single": True, "shops": [shop]}))

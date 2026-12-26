@@ -2,11 +2,11 @@
   <anvil-block slot="content">
     <div class="ms-page">
       <div anvil:name="pitch">
-        <div class="sp2">
+        <div class="sp2" anvil:dom-node="pitch_words">
           <div>
-            <h1 class="sp2-h">Put your shop on the map in two minutes.</h1>
+            <h1 class="sp2-h" data-t="h">Put your shop on the map in two minutes.</h1>
             <anvil-component type="Label" name="claim_note" prop:role='["claim-note"]' prop:visible="false" prop:text="🏪 Claiming your place from the map? Make your free shopkeeper account first: its name, address and hours are filled in for you."></anvil-component>
-            <label class="sp2-name"><span class="lbl">What's your shop called?</span>
+            <label class="sp2-name"><span class="lbl" data-t="name">What's your shop called?</span>
               <anvil-component type="TextBox" name="try_box" prop:placeholder="Type it, watch the sign" prop:role='["ms-input", "big"]'></anvil-component></label>
             <div class="row">
               <anvil-component type="Button" name="join_button" prop:text="🏪 Open my shop, free" prop:role='["ms-btn", "teal", "xl"]'></anvil-component>
@@ -14,19 +14,20 @@
             </div>
           </div>
           <div class="sk-window sp2-window"><anvil-component type="MonShop.Components.Street3D" name="try_scene"></anvil-component>
-            <p class="small muted">A preview with example goods. Yours shows your own photos and hours.</p></div>
+            <p class="small muted" data-t="prev">A preview with example goods. Yours shows your own photos and hours.</p></div>
           <ul class="sp2-why">
-              <li>Snap a photo of something you sell. Add a price, or don't. It's live.</li>
-              <li>Keep just your top 20 things. No catalogue, no spreadsheets.</li>
-              <li>People who bookmark you get 5% off, so they come back.</li>
-              <li>Neighbours ask what they're looking for. You answer with one tap.</li>
+              <li data-t="why1">Snap a photo of something you sell. Add a price, or don't. It's live.</li>
+              <li data-t="why2">Keep just your top 20 things. No catalogue, no spreadsheets.</li>
+              <li data-t="why3">People who bookmark you get 5% off, so they come back.</li>
+              <li data-t="why4">Neighbours ask what they're looking for. You answer with one tap.</li>
             </ul>
         </div>
-        <ol class="nd-steps mt-lg">
-          <li><h2>Name &amp; type</h2><p>Shop or restaurant? Pick what you sell from a list of icons.</p></li>
-          <li><h2>Where you are</h2><p>Tap "I'm at my shop" or type the address. Drag the pin to your door.</p></li>
-          <li><h2>Snap something</h2><p>Your phone camera opens. Take the photo, add a price if you like. Done.</p></li>
+        <ol class="nd-steps mt-lg" anvil:dom-node="pitch_steps">
+          <li><h2 data-t="s1">Name &amp; type</h2><p data-t="s1p">Shop or restaurant? Pick what you sell from a list of icons.</p></li>
+          <li><h2 data-t="s2">Where you are</h2><p data-t="s2p">Tap "I'm at my shop" or type the address. Drag the pin to your door.</p></li>
+          <li><h2 data-t="s3">Snap something</h2><p data-t="s3p">Your phone camera opens. Take the photo, add a price if you like. Done.</p></li>
         </ol>
+        <p class="center muted mt-lg" anvil:dom-node="lang_note"></p>
         <p class="center muted mt-lg">Questions or ideas? The <a href="#council">Shopkeepers' Council</a> is where shopkeepers steer MonShop.</p>
       </div>
 

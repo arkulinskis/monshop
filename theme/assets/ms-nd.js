@@ -251,8 +251,9 @@
       var T = ctx.THREE, sc = ctx.scene, cam = ctx.camera, r = ctx.renderer, world = null, shops = [], look = 0, aim = 0, sun, drag = null, h2 = new T.Vector3();
       r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
       r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
-      sc.add(new T.HemisphereLight(0xFFF6E8, 0xD8B796, 1.55));
-      sun = new T.DirectionalLight(0xFFE3B8, 2.7); sun.castShadow = true; sun.shadow.mapSize.set(ctx.small ? 1024 : 2048, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sc.add(sun, sun.target);
+      var night = !!state.data.night; ctx.el.classList.toggle('s3-night', night);   // evening: moonlight, street lamps on, open shops shine
+      sc.add(night ? new T.HemisphereLight(0xA9B8F0, 0x6B5A6E, 1.05) : new T.HemisphereLight(0xFFF6E8, 0xD8B796, 1.55));
+      sun = new T.DirectionalLight(night ? 0xAFC0FF : 0xFFE3B8, night ? 0.9 : 2.7); sun.castShadow = true; sun.shadow.mapSize.set(ctx.small ? 1024 : 2048, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; sc.add(sun, sun.target);
       var rim = new T.DirectionalLight(0xBFD4FF, 0.7); rim.position.set(-8, 5, 6); sc.add(rim);
       var mats = { body: new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), none: new T.MeshBasicMaterial({ visible: false }), glow: new T.MeshBasicMaterial({ color: 0xFFDF9E }),
         glass: new T.MeshStandardMaterial({ color: 0xDDF0F6, transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.2, depthWrite: false }) };
@@ -265,7 +266,7 @@
         list.forEach(function (s, i) {
           var c = s.color; if (c === last) c = 'g' + ((+String(c).slice(1) || 1) + 2) % 8; if (c === 'g0') c = 'g8'; last = c;   // two neighbours never share a colour
           var f = front(T, mats, Object.assign({}, s, { color: c }), redraw); x += f.W / 2; f.x = x; f.group.position.set(x, 0, single ? 0 : (hash(s.name) % 3) * -0.09); x += f.W / 2 + 0.06;
-          if (!single && i % 3 === 0 && i < list.length - 1) lamp(T, kit, f.x + f.W / 2); if (!single && i % 3 === 1) bench(kit, f.x);
+          if (!single && i % 3 === 0 && i < list.length - 1) { lamp(T, kit, f.x + f.W / 2); if (night) { var pl = new T.PointLight(0xFFC477, 26, 11, 1.7); pl.position.set(f.x + f.W / 2, 3.5, 3.1); world.add(pl); var bulb = new T.Mesh(new T.SphereGeometry(0.25, 12, 8), mats.glow); bulb.position.set(f.x + f.W / 2, 3.62, 2.62); world.add(bulb); } } if (!single && i % 3 === 1) bench(kit, f.x);
           world.add(f.group); shops.push(f); ctx.pickables.push(f.hit);
         });
         ground(T, kit, -(single ? 0.5 : 9), x + (single ? 0.5 : 9), single);
