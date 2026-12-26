@@ -224,7 +224,21 @@ def stored(key, value=None):
     return value
 
 
+def invite(ref="", name=""):
+    """Dialogs/Invite for one OpenStreetMap place (ref "node/123"), or for any shop."""
+    from .Dialogs.Invite import Invite
+    from .fmt import SITE
+    host = str(window.location.hostname or "")
+    base = str(window.location.origin) if host in ("localhost", "127.0.0.1") else SITE
+    url = base + ("/#sell/new/osm/" + ref if ref else "/#sell")
+    anvil.alert(Invite(url=url, name=name), buttons=[], role="app-dialog")
+
+
 # ---------------------------------------------------------------- DOM helpers
+def set_node_attr(node, name, value):
+    node.setAttribute(name, value)
+
+
 def set_attr(component, name, value):
     """Set an HTML attribute (href, aria-label, title) on a component's root element.
     (HtmlComponent.attrs does this on hosted Anvil, but the open-source App Server 1.18 doesn't have it yet.)"""

@@ -38,6 +38,8 @@ class Sell(SellTemplate):
         self.dom_nodes["gal_input"].addEventListener("change", self._picked)
         state.set_control_attr(self.special_box, "maxlength", "140")
         state.set_control_attr(self.special_box, "aria-label", "Today's special")
+        state.set_control_attr(self.try_box, "maxlength", "80")
+        self._try_timer = state.loose(None)
         self.until_row.visible = False
         self.claim_note.visible = bool(self.claim)
 
@@ -48,10 +50,32 @@ class Sell(SellTemplate):
         self._shown = True
         if not state.logged_in():
             self.pitch.visible = True
+            self.try_box.text = state.stored("shop_name") or ""
+            self._try_sign()
         else:
             self.load()
 
     # ------------------------------------------------------------ signed out: the pitch
+    def _try_sign(self):
+        """Their name on a 3D shopfront while they type. The opening form starts with it too (Pages/Onboard)."""
+        self._try_timer = None
+        name = (self.try_box.text or "").strip()[:80]
+        state.stored("shop_name", name)
+        self.try_scene.show_one({"id": "try", "name": name or "Your shop", "emoji": "🏪", "color": "g2", "tone": "open",
+                                 "label": "", "special": "Your special goes here",
+                                 "items": [{"url": "", "emoji": e, "color": c, "sold": False}
+                                           for e, c in (("🥐", "g3"), ("🏺", "g6"), ("📚", "g5"))]})
+
+    @handle("try_box", "change")
+    def try_box_change(self, **event_args):
+        if self._try_timer is not None:
+            window.clearTimeout(self._try_timer)
+        self._try_timer = window.setTimeout(self._try_sign, 350)
+
+    @handle("try_box", "pressed_enter")
+    def try_box_pressed_enter(self, **event_args):
+        self.join_button_click()
+
     @handle("join_button", "click")
     def join_button_click(self, **event_args):
         if state.ask_login("signup", keeper=True):

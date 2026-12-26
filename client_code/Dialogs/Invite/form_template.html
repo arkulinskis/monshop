@@ -1,0 +1,15 @@
+<div class="ui ms-dlg inv">
+  <anvil-component type="Label" name="heading" prop:role='["dlg-q"]'></anvil-component>
+  <div class="inv-in">
+    <div class="inv-qr" anvil:dom-node="qr"></div>
+    <div>
+      <p class="inv-how" anvil:dom-node="how"></p>
+      <anvil-component type="RepeatingPanel" name="lang_panel" prop:item_template="MonShop.Items.Chip" prop:role='["ms-chips"]'></anvil-component>
+      <p class="inv-text" anvil:dom-node="text"></p>
+    </div>
+  </div>
+  <div class="row mt dlg-acts">
+    <anvil-component type="Button" name="close_button" prop:text="Done" prop:role='["ms-btn", "ghost"]'></anvil-component>
+    <anvil-component type="Button" name="copy_button" prop:text="Copy the message" prop:role='["ms-btn"]'></anvil-component>
+  </div>
+</div>

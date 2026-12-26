@@ -120,6 +120,10 @@ class MapView(object):
         self.markers[place["id"]] = m
     self.when_ready(go)
 
+  def far(self, on):
+    """Zoomed out: the "not on MonShop yet" pins are small dots, so a busy street stays readable."""
+    self.map.getContainer().classList.toggle("gh-far", bool(on))
+
   def add_ghost(self, ghost, emoji, popup_el=None):
     """A grey "not on MonShop yet" pin in its own layer (cleared with clear("ghosts")); below MonShop's own pins."""
     def go():

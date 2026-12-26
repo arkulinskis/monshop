@@ -21,6 +21,8 @@ class Onboard(OnboardTemplate):
         state.set_control_attr(self.hours_box, "maxlength", "200")
         state.set_control_attr(self.phone_box, "maxlength", "40")
         self.address.setup(emoji=catalog.KIND_EMOJI["shop"])
+        if not osm_ref:
+            self.name_box.text = state.stored("shop_name") or ""  # typed on the pitch before signing up
         self._step(1)
 
     @handle("", "show")
@@ -106,6 +108,7 @@ class Onboard(OnboardTemplate):
         done()
         if res is state.FAIL:
             return
+        state.stored("shop_name", "")
         state.refresh_me()
         state.just_opened(True)
         if res["status"] == "approved":

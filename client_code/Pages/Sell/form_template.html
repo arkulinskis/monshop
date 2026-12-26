@@ -2,20 +2,25 @@
   <anvil-block slot="content">
     <div class="ms-page">
       <div anvil:name="pitch">
-        <div class="lp-door keep sell-pitch">
-          <span class="deco" aria-hidden="true">🏪</span>
-          <h1 class="pitch-h">Put your shop on the map in two minutes.</h1>
-          <anvil-component type="Label" name="claim_note" prop:role='["claim-note"]' prop:visible="false" prop:text="🏪 Claiming your place from the map? Make your free shopkeeper account first: its name, address and hours are filled in for you."></anvil-component>
-          <ul>
-            <li>Snap a photo of something you sell. Add a price, or don't. It's live.</li>
-            <li>Keep just your top 20 things. No catalogue, no spreadsheets.</li>
-            <li>People who bookmark you get 5% off, so they come back.</li>
-            <li>Neighbours ask what they're looking for. You answer with one tap.</li>
-          </ul>
-          <div class="acts">
-            <anvil-component type="Button" name="join_button" prop:text="🏪 Open my shop, free" prop:role='["ms-btn", "teal", "xl"]'></anvil-component>
-            <anvil-component type="Button" name="login_button" prop:text="I already have an account" prop:role='["ms-btn", "ghost"]'></anvil-component>
+        <div class="sp2">
+          <div>
+            <h1 class="sp2-h">Put your shop on the map in two minutes.</h1>
+            <anvil-component type="Label" name="claim_note" prop:role='["claim-note"]' prop:visible="false" prop:text="🏪 Claiming your place from the map? Make your free shopkeeper account first: its name, address and hours are filled in for you."></anvil-component>
+            <label class="sp2-name"><span class="lbl">What's your shop called?</span>
+              <anvil-component type="TextBox" name="try_box" prop:placeholder="Type it, watch the sign" prop:role='["ms-input", "big"]'></anvil-component></label>
+            <div class="row">
+              <anvil-component type="Button" name="join_button" prop:text="🏪 Open my shop, free" prop:role='["ms-btn", "teal", "xl"]'></anvil-component>
+              <anvil-component type="Button" name="login_button" prop:text="I already have an account" prop:role='["ms-btn", "ghost"]'></anvil-component>
+            </div>
           </div>
+          <div class="sk-window sp2-window"><anvil-component type="MonShop.Components.Street3D" name="try_scene"></anvil-component>
+            <p class="small muted">A preview with example goods. Yours shows your own photos and hours.</p></div>
+          <ul class="sp2-why">
+              <li>Snap a photo of something you sell. Add a price, or don't. It's live.</li>
+              <li>Keep just your top 20 things. No catalogue, no spreadsheets.</li>
+              <li>People who bookmark you get 5% off, so they come back.</li>
+              <li>Neighbours ask what they're looking for. You answer with one tap.</li>
+            </ul>
         </div>
         <ol class="nd-steps mt-lg">
           <li><h2>Name &amp; type</h2><p>Shop or restaurant? Pick what you sell from a list of icons.</p></li>

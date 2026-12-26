@@ -7,7 +7,7 @@ from ... import catalog, fmt, state
 class GhostCard(GhostCardTemplate):
     """A place that isn't on MonShop yet (OpenStreetMap), in the map page's "Not on MonShop yet" list.
     item = ghost dict from get_ghosts {ref, name, kind, cat, dist, hours, open_label, wishes, wished, ...}.
-    Raises x-wish(ref) and x-claim(ref) on the RepeatingPanel; the page signs people in and redraws."""
+    Raises x-wish(ref), x-invite(ref, name) and x-claim(ref) on the RepeatingPanel; the page signs people in and redraws."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -31,6 +31,10 @@ class GhostCard(GhostCardTemplate):
     @handle("wish_button", "click")
     def wish_button_click(self, **event_args):
         self.parent.raise_event("x-wish", ref=self.item["ref"])
+
+    @handle("invite_button", "click")
+    def invite_button_click(self, **event_args):
+        self.parent.raise_event("x-invite", ref=self.item["ref"], name=self.item.get("name") or "")
 
     @handle("claim_button", "click")
     def claim_button_click(self, **event_args):

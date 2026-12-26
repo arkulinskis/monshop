@@ -12,6 +12,7 @@ FILTERS = [("all", "All"), ("open", "🟢 Open now"), ("shop", "🛍️ Shops"),
            ("special", "✨ Specials"), ("fresh", "🆕 Fresh"), ("saved", "🔖 Saved")]
 GHOST_ZOOM = 14      # ghost pins (OpenStreetMap places not on MonShop yet) from this zoom in
 GHOST_LIST_MAX = 40  # the list shows the nearest ones; the map shows them all
+GHOST_PINS = 16      # small dots below this zoom, full pins from it
 GHOST_AUTO = 5       # the ghosts start switched on when fewer MonShop places than this are in view
 
 
@@ -56,6 +57,7 @@ class MapPage(MapPageTemplate):
         self.list_panel.add_event_handler("x-hover", self._hover)
         self.ghost_panel.add_event_handler("x-wish", lambda ref, **e: self._wish(ref))
         self.ghost_panel.add_event_handler("x-claim", lambda ref, **e: self._claim(ref))
+        self.ghost_panel.add_event_handler("x-invite", lambda ref, name, **e: state.invite(ref, name))
         self.ghost_sec.visible = False
         self.nomatch_box.visible = False
         self.none_box.visible = False
@@ -274,6 +276,7 @@ class MapPage(MapPageTemplate):
     def _moved(self):
         lat, lng, radius, zoom = self.mv.view_info()
         state.view((lat, lng, zoom))
+        self.mv.far(zoom < GHOST_PINS)
         if self.loaded is None:
             return
         at = self._ghost_at
@@ -318,13 +321,7 @@ class MapPage(MapPageTemplate):
 
     @handle("invite_button", "click")
     def invite_button_click(self, **event_args):
-        link = window.location.origin + window.location.pathname + "#sell"
-        text = ("Have you seen MonShop? Post photos of what's in your shop in ten seconds and people nearby can "
-                "find you on the map. It's free: " + link)
-        if state.copy_text(text):
-            state.toast("Invite copied. Paste it into a message to your favourite shop 💌")
-        else:
-            state.prompt("Copy this and send it to them:", initial=text, yes="Done")
+        state.invite()
 
     # ------------------------------------------------------------ not on MonShop yet (OpenStreetMap ghosts)
     def _queue_ghosts(self, ms):
@@ -390,6 +387,7 @@ class MapPage(MapPageTemplate):
 
     def _draw_ghosts(self):
         self.mv.clear("ghosts")
+        self.mv.far(self.mv.view_info()[3] < GHOST_PINS)
         shown = [g for g in self.ghosts if self._ghost_passes(g)] if self.show_ghosts else []
         for g in shown:
             el = self.mv.popup_el(self._ghost_popup(g), {"wish": self._wish, "claim": self._claim})
@@ -432,6 +430,7 @@ class MapPage(MapPageTemplate):
         if res["wished"]:
             state.confetti(["🙋", "✨", catalog.cat_emoji(g.get("cat"), g.get("kind") or "shop")])
             state.toast("🙋 Wish saved. Your Saved page tells you when %s joins." % g["name"], "ok")
+            state.invite(ref, g["name"])
         else:
             state.toast("Wish removed.")
         self._draw_ghosts()

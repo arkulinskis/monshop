@@ -988,7 +988,7 @@ anvil-dropzone { display: contents; }
 .gc-meta { font-size: 13px; color: var(--ink-2); }
 .gc-wishes { font-size: 13px; color: var(--tomato-d); font-weight: 700; margin-top: 2px; }
 .gc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; }
-.ms-btn.gh-wish, .anvil-role-ms-btn.anvil-role-gc-wish > button { background: #fff; color: var(--tomato-d); box-shadow: inset 0 0 0 1.5px var(--tomato); }
+.ms-btn.gh-wish, .anvil-role-ms-btn.anvil-role-gc-wish > button { background: #fff; color: var(--tomato-d) !important; box-shadow: inset 0 0 0 1.5px var(--tomato); }
 .ms-btn.gh-wish.on, .anvil-role-ms-btn.anvil-role-gc-wish.anvil-role-on > button { background: var(--tomato-l); }
 .gh-pop .bd { padding-top: 14px; }
 .gh-tag { font-size: 12px; font-weight: 800; color: #4B4560; margin-bottom: 4px; }
@@ -1253,3 +1253,20 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
   .st .demo-note { margin-inline: 16px; padding: 10px 14px; } .st-head, .st-card, .st-all, .anvil-role-walk-rows { padding-inline: 16px; }
   .plan .anvil-role-walk-rows, .ask .anvil-role-walk-rows { padding-inline: 0; }
 }
+
+/* invite a shop, the shopkeepers' pitch with a live sign, the open Council */
+.inv-in { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: start; } .inv-qr svg { width: 100%; height: auto; display: block; }
+.inv-how { font-weight: 700; } .inv-text { background: var(--bg-2); border-radius: 14px; padding: 14px 16px; margin: 12px 0 0; overflow-wrap: anywhere; user-select: all; }
+.sp2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 52px; align-items: center; margin-bottom: 56px; }
+.sp2-h { font-size: clamp(36px, 4.6vw, 58px); margin: 0 0 22px; } .sp2-name { display: block; margin-bottom: 16px; } .sp2-name .lbl { display: block; font-weight: 700; margin-bottom: 6px; }
+.sp2-why { list-style: none; padding: 0; margin: 26px 0 0; } .sp2-why li { padding: 9px 0; border-top: 1px solid var(--line-2); font-weight: 600; } .sp2-window { position: static; }
+.cn-open { padding: 10px 0 34px; border-bottom: 1px solid var(--line-2); margin-bottom: 30px; } .cn-open h1 { font-size: clamp(30px, 4.4vw, 50px); max-width: 22ch; color: var(--plum); } .cn-open p { max-width: 640px; font-size: 18px; color: var(--ink-2); }
+.cn-open .cn-princ { display: flex; flex-wrap: wrap; gap: 10px 34px; } .cn-open .cn-princ div { background: none; padding: 0; border-radius: 0; font-size: 16px; }
+.cn-grid .ms-card { background: none; box-shadow: none; border: 0; padding: 0; } .cn-idea { background: none; border: 0; border-bottom: 1px solid var(--line-2); border-radius: 0; padding: 18px 0; margin: 0; }
+@media (max-width: 900px) { .sp2 { grid-template-columns: minmax(0, 1fr); gap: 26px; margin-bottom: 36px; } .sp2-window .s3 { height: 360px; } }
+@media (max-width: 560px) { .inv-in { grid-template-columns: 1fr; } .inv-qr { max-width: 230px; margin: 0 auto; } }
+
+.gh-far .ms-pin.ghost:not(.wished) { width: 11px; height: 11px; margin: 9px; border: 2px solid #fff; border-radius: 50%; background: #7A7390; box-shadow: 0 1px 3px rgba(33, 28, 51, .4); } .gh-far .ms-pin.ghost:not(.wished) > * { display: none; }
+.sp2-window { grid-column: 2; grid-row: 1 / 3; } .sp2 { align-items: start; row-gap: 0; }
+.inv .anvil-role-dlg-q { font: 700 28px/1.2 var(--head); } .app-dialog:has(.inv) { max-width: 640px; }
+@media (max-width: 900px) { .sp2 { row-gap: 22px; } .sp2-window { grid-column: 1; grid-row: 2; order: 0; } .sp2-why { margin: 0; } .sp2-window .s3 { height: 330px; } }
