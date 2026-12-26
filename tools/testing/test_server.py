@@ -155,6 +155,160 @@ call("set_idea_status", idea["id"], "planned", "Good one")
 assert call("admin_clear_demo") >= 10
 assert call("admin_seed_demo") >= 10
 
+# ---------------------------------------------------------------------------------- New Dawn: counter, asks, claims
+import anvil.email  # noqa: E402
+Lifetime = M["Lifetime"]
+hours = M["hours"]
+
+
+def refused(name, *args):
+    """The error text, or '' when the call went through."""
+    try:
+        call(name, *args)
+    except Exception as e:
+        return str(e) or "refused"
+    return ""
+
+
+carl = person("carl@example.com", "Carl Other")
+SPOT = {"kind": "shop", "category": "sports", "emoji": "🚲", "address": "Rue 1", "lat": 45.5200, "lng": -73.5800,
+        "tz": "America/Toronto"}
+as_user(ben)
+bike = call("create_place", dict(SPOT, name="Velo Ben", hours="Every day 0:00-24:00"))["id"]  # auto-approve is on for shops
+as_user(ana)
+assert call("toggle_bookmark", bike)["saved"]
+p1 = call("get_pass", bike)
+assert len(p1["code"]) == 4 and p1["counted"] is False
+as_user(ben)
+c = call("get_counter", bike)
+assert [x["code"] for x in c["passes"]] == [p1["code"]] and c["today"] == 0, "an open pass shows up; opening isn't a visit"
+mid = c["passes"][0]["id"]
+as_user(carl)
+assert denied("get_counter", bike) and denied("count_visit", bike, mid, p1["code"]), "only the owner counts visits"
+as_user(ana)
+assert denied("count_visit", bike, mid, p1["code"]), "a shopper can't count their own visit"
+p2 = call("get_pass", bike)
+assert call("pass_state", bike, p1["code"])["live"] is False or p1["code"] == p2["code"], "opening it again ends the old copy"
+as_user(ben)
+if p1["code"] != p2["code"]:
+    assert "closed" in refused("count_visit", bike, mid, p1["code"]), "an old code is worthless"
+assert "shopkeeper pack" not in refused("set_reward", bike, 2, "Free tube"), "free while payments are off"
+r = call("count_visit", bike, mid, p2["code"])
+assert r["result"]["counted"] and r["today"] == 1
+r = call("count_visit", bike, mid, p2["code"])
+assert r["result"]["already"] and r["today"] == 1, "one visit per person and day"
+as_user(ana)
+assert call("pass_state", bike, p2["code"])["counted"] is True
+assert call("get_place", bike)["card"]["stamps"] == 1
+for v in T.visits.search(user=ana):  # yesterday's visit
+    v["day"] = "2020-01-01"
+as_user(ben)
+r = call("count_visit", bike, mid, p2["code"])
+assert r["result"]["earned"] == "Free tube" and r["passes"][0]["card"]["due"] == ["Free tube"]
+assert "longer" in refused("set_reward", bike, 9, "Free tube")
+call("set_reward", bike, None, "")
+assert call("give_reward", bike, mid, p2["code"])["given"] == "Free tube", "an earned reward survives the end of the card"
+assert "already" in refused("give_reward", bike, mid, p2["code"])
+as_user(ben)
+call("toggle_bookmark", bike)
+own = call("get_pass", bike)
+assert call("get_dashboard", bike)["stats"]["passes"] == 1, "the owner's own pass isn't a visit"
+assert not [x for x in call("get_counter", bike)["passes"] if x["code"] == own["code"] and x["name"].startswith("Ben")]
+call("toggle_bookmark", bike)
+
+# ask the street
+as_user(ana)
+assert "links" in refused("ask_shops", "see www.spam.com", 45.52, -73.58, None, None)
+sent = call("ask_shops", "a 28 inch inner tube", 45.521, -73.581, None, None)
+assert sent["sent"] == 1 and sent["ask"]["waiting"] == 1
+assert not [r for r in T.ask_replies.search() if r["place"]["is_demo"]], "demo shops are never asked"
+assert "already asked" in refused("ask_shops", "a 28 inch inner tube", 45.521, -73.581, None, None)
+as_user(ben)
+box = call("get_dashboard", bike)["asks"]["waiting"]
+assert box[0]["text"] == "a 28 inch inner tube" and "who" not in box[0]
+as_user(carl)
+assert denied("answer_ask", box[0]["id"], "yes"), "another shop can't answer for you"
+as_user(ben)
+assert call("get_me")["asks_waiting"] == 1
+assert "Until what time" in refused("answer_ask", box[0]["id"], "hold", "", "")
+anvil.email.OUTBOX.clear()
+held = call("answer_ask", box[0]["id"], "hold", "Behind the counter", "23:59")
+assert held["held"][0]["who"] == "Ana" and not held["waiting"]
+assert [m["to"] for m in anvil.email.OUTBOX] == ["ana@example.com"]
+call("answer_ask", box[0]["id"], "yes")
+assert len(anvil.email.OUTBOX) == 1, "one email per question"
+as_user(ana)
+assert call("get_me")["asks_new"] == 1
+mine = call("my_asks")
+assert mine[0]["replies"][0]["place"]["name"] == "Velo Ben"
+assert call("get_me")["asks_new"] == 0
+call("close_ask", mine[0]["id"])
+as_user(carl)
+assert denied("delete_ask", mine[0]["id"])
+as_user(ben)
+assert "found it" in refused("answer_ask", box[0]["id"], "no")
+call("set_asks_off", bike, True)
+as_user(ana)
+assert "take questions" in refused("ask_shops", "anything else", None, None, None, bike)
+call("delete_ask", mine[0]["id"])
+assert not len(T.ask_replies.search())
+
+# days off + the week of specials
+today = dt.datetime.now(dt.timezone.utc).astimezone(hours.zone("America/Toronto")).date()
+as_user(ben)
+off = call("set_closures", bike, [{"from": today.isoformat(), "to": (today + dt.timedelta(days=20)).isoformat(), "note": "Trip"}])
+back = today + dt.timedelta(days=21)
+assert off["open_state"]["open"] is False and str(back.day) in off["open_state"]["label"], off["open_state"]
+assert "before the first" in refused("set_closures", bike, [{"from": "2030-02-02", "to": "2030-01-01"}])
+assert call("set_closures", bike, [])["open_state"]["open"] is True
+day = hours.DAYS[today.weekday()]
+w = call("set_week_specials", bike, {day: "Free air today", "xx": "no"})
+assert w["special"] == "Free air today" and w["special_src"] == "week"
+assert call("set_special", bike, "Typed one", 5)["special"] == "Typed one", "what they type today comes first"
+call("set_special", bike, "", None)
+as_user(carl)
+for fn, *a in (("set_closures", []), ("set_week_specials", {}), ("set_reward", 5, "x"), ("set_asks_off", True)):
+    assert denied(fn, bike, *a), "%s: another shop's data" % fn
+real = Lifetime.unlocked
+Lifetime.unlocked = lambda *a, **k: False
+as_user(ben)
+assert denied("set_week_specials", bike, {day: "x"}) and denied("set_reward", bike, 5, "Coffee"), "the server checks the pack"
+assert call("set_week_specials", bike, {})["special"] == "", "switching off is always free"
+Lifetime.unlocked = real
+
+# claims
+as_user(carl)
+assert "already on MonShop" in refused("create_place", dict(SPOT, name="Vélo Ben")), "the same shop can't be opened twice"
+claim = call("create_place", dict(SPOT, name="Cafe Claim", lat=45.53, osm_ref="node/77"))
+assert claim["status"] == "pending", "a claim waits for a person even when approval is automatic"
+as_user(ana)
+other = call("create_place", dict(SPOT, name="Cafe Claim", lat=45.53, osm_ref="node/77"))
+as_user(admin)
+row = [x for x in call("admin_overview")["pending"] if x["id"] == other["id"]][0]
+assert row["claim"] and row["rivals"][0]["email"] == "carl@example.com"
+call("approve_all_pending")
+assert T.places.get(name="Cafe Claim", owner=ana)["status"] == "pending", "approve all skips claims"
+call("review_place", claim["id"], "approve", "")
+assert "already live" in refused("review_place", other["id"], "approve", "")
+call("review_place", other["id"], "reject", "Not theirs")
+as_user(ana)
+assert call("ask_review", other["id"])["status"] == "pending"
+call("close_place", other["id"])
+as_user(carl)
+assert call("update_place", claim["id"], {"name": "Cafe Claim Mtl"})["status"] == "approved", "small fixes stay live"
+assert call("update_place", claim["id"], {"name": "Rolex Boutique"})["status"] == "pending", "a new identity is checked"
+call("close_place", claim["id"])
+as_user(None)
+it0 = call("get_place", first["id"]) if not denied("get_place", first["id"]) else None
+as_user(ben)
+post = call("add_item", bike, None, None, {"title": "Inner tube"})["item"]["id"]
+as_user(ana)
+assert call("tap_item", post) is True and call("tap_item", post) is False
+assert denied("update_item", post, {"title": "x"}) and denied("delete_item", post)
+as_user(ben)
+assert call("get_dashboard", bike)["items"][0]["taps"] == 1
+call("close_place", bike)
+
 # ---------------------------------------------------------------------------------- closing a place
 as_user(ben)
 call("close_place", new["id"])

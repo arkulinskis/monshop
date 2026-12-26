@@ -6,8 +6,9 @@ import anvil.tables.query as q
 from anvil.tables import app_tables
 
 from .common import (require_admin, rid, by_id, clean, now, place_dict, get_setting, set_setting, KINDS,
-                     PLACE_STATUSES)
+                     PLACE_STATUSES, col)
 from . import seed
+from .api_seller import same_place
 
 IDEA_STATUSES = ("new", "planned", "building", "shipped", "not_now")
 
@@ -17,6 +18,10 @@ def _admin_place(p):
   o = p["owner"]
   d["owner"] = {"name": o["display_name"], "email": o["email"]} if o else None
   d["n_items"] = len(app_tables.items.search(place=p, active=True))
+  d["claim"] = bool(d["osm_ref"])
+  d["rivals"] = [] if p["status"] == "rejected" else [
+    {"name": r["name"], "status": r["status"], "email": r["owner"]["email"] if r["owner"] else ""}
+    for r in same_place(p["name"], p["lat"], p["lng"], d["osm_ref"], but=p)]
   d["reviewed_at"] = p["reviewed_at"]
   thumbs = []
   for it in app_tables.items.search(tables.order_by("created", ascending=False), place=p, active=True):
@@ -79,6 +84,10 @@ def review_place(place_id, action, reason=""):
   reason = clean(reason, 400)
   name = p["name"]
   if action == "approve" or action == "reinstate":
+    live = [r for r in same_place(name, p["lat"], p["lng"], col(p, "osm_ref"), but=p) if r["status"] == "approved"]
+    if live:
+      raise Exception("%s is already live and run by %s. Suspend that one first if this owner is the real one." % (
+        live[0]["name"], live[0]["owner"]["email"] if live[0]["owner"] else "nobody"))
     p.update(status="approved", reject_reason=None, reviewed_at=now(), reviewed_by=admin)
     _tell_owner(p, f"{name} is live on MonShop 🎉",
                 f"Good news: {name} is approved and on the MonShop map.\n\n"
@@ -100,10 +109,11 @@ def review_place(place_id, action, reason=""):
 
 @anvil.server.callable(require_user=True)
 def approve_all_pending(kind=None):
+  """Approves the plain ones. Claims and places two people ask for stay in the queue: a person looks at those."""
   admin = require_admin()
   n = 0
   for p in app_tables.places.search(status="pending"):
-    if kind and p["kind"] != kind:
+    if (kind and p["kind"] != kind) or col(p, "osm_ref") or same_place(p["name"], p["lat"], p["lng"], but=p):
       continue
     p.update(status="approved", reject_reason=None, reviewed_at=now(), reviewed_by=admin)
     n += 1

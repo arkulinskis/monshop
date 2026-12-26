@@ -1,4 +1,4 @@
-"""Shopper actions: bookmarks (= membership = 5% off), the live pass, and reporting a post."""
+"""Shopper actions: bookmarks (= membership = 5% off), taps on posts, and reporting a post. The pass is in api_counter."""
 from datetime import timedelta
 
 import anvil.server
@@ -6,20 +6,18 @@ import anvil.tables as tables
 import anvil.tables.query as q
 from anvil.tables import app_tables
 
-from .common import (current_user, rid, by_id, clean, now, aware, place_dict, word_of_day, col, MEMBER_DISCOUNT)
-
-
-def _approved_place(place_id):
-  p = by_id(app_tables.places, place_id)
-  if p is None or p["status"] != "approved":
-    raise anvil.server.PermissionDenied("That place isn't on MonShop right now.")
-  return p
+from .api_counter import approved_place, card_of
+from .common import current_user, rid, by_id, clean, now, place_dict, col, set_col
 
 
 @anvil.server.callable(require_user=True)
 def toggle_bookmark(place_id):
   u = current_user()
-  p = _approved_place(place_id)
+  return _toggle(u, approved_place(place_id))
+
+
+@tables.in_transaction
+def _toggle(u, p):
   rows = list(app_tables.bookmarks.search(user=u, place=p))
   if rows:
     for r in rows:
@@ -45,6 +43,7 @@ def get_saved(tz=None):
     d = place_dict(p, tz=tz)
     d["saved_on"] = b["created"]
     d["passes"] = b["pass_count"] or 0
+    d["card"] = card_of(p, b)
     d["n_items"] = len(app_tables.items.search(place=p, active=True))
     out.append(d)
     saved_ids.add(d["id"])
@@ -68,25 +67,18 @@ def _joined(u, saved_ids):
     return []
 
 
-@anvil.server.callable(require_user=True)
-def get_pass(place_id):
-  u = current_user()
-  p = _approved_place(place_id)
-  rows = list(app_tables.bookmarks.search(user=u, place=p))
-  if not rows:
-    raise anvil.server.PermissionDenied("Bookmark this place first. Then the 5% pass is yours.")
-  b = rows[0]
-  today = now().date().isoformat()
-  # Count one visit per person, per place, per day: that's what shopkeepers see in their stats.
-  if not len(app_tables.visits.search(user=u, place=p, day=today)):
-    app_tables.visits.add_row(user=u, place=p, day=today, created=now())
-    p["passes_shown"] = (p["passes_shown"] or 0) + 1
-    b["pass_count"] = (b["pass_count"] or 0) + 1
-  b["last_pass"] = now()
-  since = aware(b["created"]) or now()
-  return {"place": {"id": rid(p), "name": p["name"], "emoji": p["emoji"] or "🛍️"},
-          "member": u["display_name"] or "MonShop member", "since": since.strftime("%b %Y"),
-          "word": word_of_day(p), "discount": MEMBER_DISCOUNT}
+@anvil.server.callable
+def tap_item(item_id):
+  """Someone opened a post: +1 for the shopkeeper's "taps" number (a count only; once per visit; not the owner)."""
+  it = by_id(app_tables.items, item_id)
+  if it is None or not it["active"] or it["place"] is None or it["place"]["status"] != "approved":
+    return False
+  u = current_user(required=False)
+  seen = list(anvil.server.session.get("tapped") or [])
+  if rid(it) in seen or (u is not None and it["place"]["owner"] == u):
+    return False
+  anvil.server.session["tapped"] = (seen + [rid(it)])[-200:]
+  return set_col(it, "taps", int(col(it, "taps", 0)) + 1)
 
 
 @anvil.server.callable(require_user=True)

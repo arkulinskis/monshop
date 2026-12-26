@@ -1,5 +1,106 @@
 allow_embedding: false
 db_schema:
+  app_settings:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: key
+      type: string
+    - admin_ui:
+        order: 1
+        width: 200
+      name: value
+      type: simpleObject
+    indexes: []
+    server: full
+    title: App settings
+  ask_replies:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: ask
+      target: asks
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: place
+      target: places
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: status
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: note
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: until
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 6
+        width: 200
+      name: answered
+      type: datetime
+    - admin_ui:
+        order: 7
+        width: 200
+      name: seen
+      type: bool
+    indexes: []
+    server: full
+    title: Ask replies
+  asks:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: text
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: direct
+      type: bool
+    - admin_ui:
+        order: 3
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 4
+        width: 200
+      name: closed
+      type: datetime
+    - admin_ui:
+        order: 5
+        width: 200
+      name: mailed
+      type: bool
+    indexes: []
+    server: full
+    title: Asks
   bookmarks:
     client: none
     columns:
@@ -30,6 +131,21 @@ db_schema:
         width: 200
       name: last_pass
       type: datetime
+    - admin_ui:
+        order: 5
+        width: 200
+      name: pass_code
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: stamps
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: reward_due
+      type: simpleObject
     indexes: []
     server: full
     title: Bookmarks
@@ -245,9 +361,71 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 16
+        width: 200
+      name: taps
+      type: number
     indexes: []
     server: full
     title: Items
+  lifetime_purchases:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 220
+      name: email
+      type: string
+    - admin_ui:
+        order: 2
+        width: 110
+      name: status
+      type: string
+    - admin_ui:
+        order: 3
+        width: 90
+      name: amount
+      type: number
+    - admin_ui:
+        order: 4
+        width: 70
+      name: currency
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: session
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: payment_intent
+      type: string
+    - admin_ui:
+        order: 7
+        width: 180
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 180
+      name: updated
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 220
+      name: note
+      type: string
+    indexes: []
+    server: full
+    title: Lifetime purchases
   osm_cache:
     client: none
     columns:
@@ -481,6 +659,31 @@ db_schema:
         width: 200
       name: tz
       type: string
+    - admin_ui:
+        order: 34
+        width: 200
+      name: closures
+      type: simpleObject
+    - admin_ui:
+        order: 35
+        width: 200
+      name: week_specials
+      type: simpleObject
+    - admin_ui:
+        order: 36
+        width: 200
+      name: reward
+      type: simpleObject
+    - admin_ui:
+        order: 37
+        width: 200
+      name: asks_off
+      type: bool
+    - admin_ui:
+        order: 38
+        width: 200
+      name: ask_mailed
+      type: datetime
     indexes: []
     server: full
     title: Places
@@ -654,6 +857,11 @@ db_schema:
         width: 200
       name: created
       type: datetime
+    - admin_ui:
+        order: 4
+        width: 200
+      name: counted
+      type: datetime
     indexes: []
     server: full
     title: Visits
@@ -712,6 +920,8 @@ metadata:
 name: MonShop
 native_deps:
   head_html: |-
+    <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
+    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
     <!-- Prepsto feedback panel (the only feedback channel): every Submit feedback link (data-prepsto-open) opens it -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="n3hxrpp" data-button="false" data-label="Submit feedback" async></script>
     <script src="_/theme/legal-kit.js?v=1def7285d1"></script>

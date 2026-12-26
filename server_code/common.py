@@ -1,6 +1,7 @@
 """Shared server helpers: users, ids, settings, geo maths and the dicts we send to the browser."""
 import hashlib
 import math
+import unicodedata
 from datetime import datetime, timedelta
 
 import anvil.server
@@ -40,6 +41,12 @@ _WORD_SALT = "monshop-counter-word-v1"
 
 def now():
   return datetime.now(anvil.tz.tzutc())
+
+
+def word_list(s):
+  """Lower-case words without accents, for simple matching."""
+  s = unicodedata.normalize("NFKD", str(s or "")).lower()
+  return "".join(c if c.isalnum() else " " for c in s if not unicodedata.combining(c)).split()
 
 
 def aware(d):
@@ -212,8 +219,15 @@ def places_near(lat, lng, radius_km, statuses=("approved",)):
 
 # ---------------------------------------------------------------- code word
 
+def place_day(p):
+  """Today's date where the shop is (UTC when its time zone isn't known): the word and the visit count change at the
+  shop's own midnight, not in the middle of the evening."""
+  z = hours_mod.zone(hours_mod.place_tz(p))
+  return now().astimezone(z).date() if z is not None else now().date()
+
+
 def word_of_day(place, day=None):
-  day = day or now().date()
+  day = day or place_day(place)
   h = hashlib.sha256(f"{_WORD_SALT}|{rid(place)}|{day.isoformat()}".encode("utf-8")).hexdigest()
   emoji, word = WORDS[int(h[:8], 16) % len(WORDS)]
   return {"emoji": emoji, "word": word}
@@ -224,9 +238,23 @@ def word_of_day(place, day=None):
 def special_of(p):
   text = p["special"] or ""
   until = aware(p["special_until"])
-  if not text or (until is not None and until < now()):
+  if text and (until is None or until >= now()):
+    return {"text": text, "until": until, "src": "typed"}
+  return _planned_special(p)
+
+
+def _planned_special(p):
+  """Today's line from the week of specials (set once, changes by itself at the shop's midnight)."""
+  week = col(p, "week_specials")
+  if not isinstance(week, dict):
     return None
-  return {"text": text, "until": until}
+  z = hours_mod.zone(hours_mod.place_tz(p)) or anvil.tz.tzutc()
+  local = now().astimezone(z)
+  text = clean(week.get(hours_mod.DAYS[local.weekday()]), 140)
+  if not text:
+    return None
+  end = local.replace(hour=23, minute=59, second=59, microsecond=0)
+  return {"text": text, "until": end.astimezone(anvil.tz.tzutc()), "src": "week"}
 
 
 def place_dict(p, dist=None, owner_view=False, tz=None):
@@ -242,7 +270,9 @@ def place_dict(p, dist=None, owner_view=False, tz=None):
     "color": p["color"] or "g1", "special": sp["text"] if sp else "", "special_until": sp["until"] if sp else None,
     "bookmarks": p["bookmarks"] or 0, "status": p["status"] or "pending",
     "last_post": p["last_post"], "is_demo": bool(p["is_demo"]),
-    "open_state": hours_mod.open_state(p, tz, week=week) if week else None,
+    "open_state": hours_mod.open_state(p, tz, week=week),
+    "closures": hours_mod.closures_of(p, tz), "special_src": sp["src"] if sp else "",
+    "asks": p["status"] == "approved" and not p["is_demo"] and p["owner"] is not None and not col(p, "asks_off", False),
     "hours_week": hours_mod.week_to_store(week), "hours_line": hours_mod.summary(week) if week else (p["hours"] or ""),
     "osm_ref": col(p, "osm_ref", ""),
   }
@@ -253,7 +283,8 @@ def place_dict(p, dist=None, owner_view=False, tz=None):
       "reject_reason": p["reject_reason"] or "", "views": p["views"] or 0, "passes_shown": p["passes_shown"] or 0,
       "created": p["created"], "special_raw": p["special"] or "", "special_until_raw": p["special_until"],
       "hours_saved": hours_mod.week_to_store(hours_mod.week_from_store(col(p, "hours_week"))),
-      "hours_today": col(p, "hours_today"), "tz": col(p, "tz", ""),
+      "hours_today": col(p, "hours_today"), "tz": col(p, "tz", ""), "asks_off": bool(col(p, "asks_off", False)),
+      "week_specials": col(p, "week_specials") or {}, "reward": col(p, "reward"),
     })
   return d
 
@@ -263,12 +294,12 @@ def item_dict(it, with_place=None):
     "id": rid(it), "title": it["title"] or "", "price": it["price"], "unit": it["unit"] or "",
     "note": it["note"] or "", "special": bool(it["is_special"]), "sold_out": bool(it["sold_out"]),
     "pinned": bool(it["pinned"]), "photo": it["photo"], "thumb": it["thumb"] or it["photo"],
-    "emoji": it["emoji"] or "", "color": it["color"] or "g3", "created": it["created"],
+    "emoji": it["emoji"] or "", "color": it["color"] or "g3", "created": it["created"], "taps": int(col(it, "taps", 0)),
   }
   if with_place is not None:
     p = with_place
     d["place"] = {"id": rid(p), "name": p["name"], "emoji": p["emoji"], "kind": p["kind"],
-                  "currency": p["currency"] or "€", "lat": p["lat"], "lng": p["lng"]}
+                  "currency": p["currency"] or "€", "lat": p["lat"], "lng": p["lng"], "is_demo": bool(p["is_demo"])}
   return d
 
 

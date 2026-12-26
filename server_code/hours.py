@@ -15,7 +15,7 @@ A close time at or before the opening time runs past midnight (17:00-01:00). Tex
 shows it as typed and never a wrong "Open".
 """
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 try:
   from zoneinfo import ZoneInfo
@@ -25,6 +25,7 @@ except Exception:  # pragma: no cover - every Anvil server runtime has zoneinfo
 DAYS = ("mo", "tu", "we", "th", "fr", "sa", "su")
 DAY_SHORT = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 DAY_FULL = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 DEMO_TZ = "Europe/Riga"
 SOON_MIN = 45
 
@@ -323,14 +324,52 @@ def _clock(m):
   return "midnight" if m == 0 else _t(m)
 
 
-def open_state_at(week, today_override, local_now):
+def closures_from_store(obj):
+  """Planned closures [{from, to, note}] with ISO dates, sorted; anything unreadable is dropped."""
+  out = []
+  for c in obj if isinstance(obj, (list, tuple)) else []:
+    try:
+      a, b = date.fromisoformat(str(c["from"])), date.fromisoformat(str(c["to"]))
+    except Exception:
+      continue
+    if b >= a:
+      out.append({"from": a.isoformat(), "to": b.isoformat(), "note": str(c.get("note") or "")[:60]})
+  out.sort(key=lambda c: c["from"])
+  return out
+
+
+def closure_text(c):
+  """"Closed 25 Dec to 2 Jan (Winter break)"."""
+  a, b = date.fromisoformat(c["from"]), date.fromisoformat(c["to"])
+  one = "%d %s" % (a.day, MONTHS[a.month - 1])
+  span = one if a == b else "%s to %d %s" % (one, b.day, MONTHS[b.month - 1])
+  return "Closed %s%s" % (span, " (%s)" % c["note"] if c.get("note") else "")
+
+
+def closures_of(p, viewer_tz=None):
+  """The planned closures that aren't over yet, in the place's own time."""
+  today, _ = local_today(p, viewer_tz)
+  today = today or datetime.now().date().isoformat()
+  return [dict(c, text=closure_text(c)) for c in closures_from_store(_get(p, "closures")) if c["to"] >= today]
+
+
+def open_state_at(week, today_override, local_now, closures=()):
   """Open or closed at local_now (the place's own wall-clock time). today_override = the shopkeeper's "Closed today"
   / "Open until 15:00" for one date: {"day": "YYYY-MM-DD", "mode": "closed"|"until", "close": "15:00"}."""
   wd = local_now.weekday()
   now_min = local_now.hour * 60 + local_now.minute
   ov = today_override if isinstance(today_override, dict) and today_override.get("day") == local_now.date().isoformat() else None
   spans = []
-  for off in range(-1, 8):
+  shut = [(date.fromisoformat(c["from"]), date.fromisoformat(c["to"])) for c in closures]
+
+  def planned(off):
+    day = local_now.date() + timedelta(days=off)
+    return next((b for a, b in shut if a <= day <= b), None)
+
+  horizon = 8 if not shut else min(400, max(8, (max(b for _, b in shut) - local_now.date()).days + 9))
+  for off in range(-1, horizon):
+    if planned(off) is not None:
+      continue
     for o, c in week.get(DAYS[(wd + off) % 7]) or []:
       spans.append([off * 1440 + o, off * 1440 + c, off])
   if ov and ov.get("mode") == "closed":
@@ -368,6 +407,15 @@ def open_state_at(week, today_override, local_now):
     a = min(nxt)
     days_ahead = a // 1440
     st["opens"] = _clock(a) if days_ahead == 0 else "%s %s" % (DAY_SHORT[(wd + days_ahead) % 7], _clock(a))
+    if days_ahead > 6:
+      d = local_now.date() + timedelta(days=days_ahead)
+      st["opens"] = "%s %d %s" % (DAY_SHORT[d.weekday()], d.day, MONTHS[d.month - 1])
+  last = planned(0)
+  if last is not None and not st["override"]:
+    st["override"] = "planned"
+    if not nxt:  # no readable week: say when the closure ends
+      d = last + timedelta(days=1)
+      st["opens"] = "%s %d %s" % (DAY_SHORT[d.weekday()], d.day, MONTHS[d.month - 1])
   first = "Closed today" if st["override"] == "closed" else "Closed"
   st["label"] = ("%s · opens %s" % (first, st["opens"])) if st["opens"] else first
   st["tone"] = "closed"
@@ -408,15 +456,19 @@ def place_tz(p, viewer_tz=None):
 
 def open_state(p, viewer_tz=None, now_utc=None, week=None):
   week = week if week is not None else week_of(p)
+  closures = closures_of(p, viewer_tz)
   if not week:
-    return None
+    today = local_today(p, viewer_tz, now_utc)[0]
+    if not any(c["from"] <= (today or "") <= c["to"] for c in closures):
+      return None
+    week = {}  # hours we can't read, but the owner told us they're away
   name = place_tz(p, viewer_tz)
   z = zone(name)
   if z is None:
     return None
   now_utc = now_utc or datetime.now(z)
   local = now_utc.astimezone(z)
-  st = open_state_at(week, _get(p, "hours_today"), local)
+  st = open_state_at(week, _get(p, "hours_today"), local, closures)
   st["tz"] = name
   return st
 

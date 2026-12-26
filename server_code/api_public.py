@@ -27,8 +27,11 @@ def get_me():
   places = [{"id": rid(p), "name": p["name"], "status": p["status"], "kind": p["kind"], "emoji": p["emoji"]}
             for p in app_tables.places.search(tables.order_by("created"), owner=u)]
   saved = len(app_tables.bookmarks.search(user=u))
+  from . import api_asks
+  waiting, news = api_asks.badges(u, list(app_tables.places.search(owner=u)))
   return {"id": rid(u), "name": u["display_name"], "email": u["email"], "is_admin": bool(u["is_admin"]),
-          "initials": initials(u["display_name"]), "places": places, "saved": saved}
+          "initials": initials(u["display_name"]), "places": places, "saved": saved,
+          "asks_waiting": waiting, "asks_new": news}
 
 
 @anvil.server.callable(require_user=True)
@@ -111,9 +114,11 @@ def get_place(place_id, tz=None):
     raise anvil.server.PermissionDenied("This place isn't on MonShop yet.")
   if not is_owner:
     p["views"] = (p["views"] or 0) + 1
-  bm = app_tables.bookmarks.search(user=u, place=p) if u is not None else []
+  bm = list(app_tables.bookmarks.search(user=u, place=p)) if u is not None else []
+  from .api_counter import card_of, reward_of
   return {"place": place_dict(p, tz=tz), "items": [item_dict(it) for it in active_items(p)],
-          "saved": len(bm) > 0, "is_owner": is_owner, "is_admin": is_admin, "discount": MEMBER_DISCOUNT}
+          "saved": len(bm) > 0, "is_owner": is_owner, "is_admin": is_admin, "discount": MEMBER_DISCOUNT,
+          "card": card_of(p, bm[0]) if bm else None, "reward": reward_of(p)}
 
 
 # ---------------------------------------------------------------- address lookup (OpenStreetMap Nominatim)

@@ -210,7 +210,8 @@ def shop_html(p, src="web"):
   url = "%s/s/%s" % (o, pid)
   items = active_items(p)[:12]
   week = hours_mod.week_of(p)
-  st = hours_mod.open_state(p, None, week=week) if week else None
+  st = hours_mod.open_state(p, None, week=week)
+  breaks = hours_mod.closures_of(p)
   sp = special_of(p)
   cat = _cat_label(p)
   name = p["name"] or "A MonShop place"
@@ -233,6 +234,10 @@ def shop_html(p, src="web"):
     ld["sameAs"] = [p["website"]]
   if week:
     ld["openingHoursSpecification"] = hours_mod.schema_specs(week)
+  if breaks:  # planned days off, the way search engines read them
+    ld["specialOpeningHoursSpecification"] = [
+      {"@type": "OpeningHoursSpecification", "opens": "00:00", "closes": "00:00", "validFrom": c["from"],
+       "validThrough": c["to"]} for c in breaks]
   # hero
   color = GRADS.get(p["color"] or "g1", GRADS["g1"])
   if has_photo:
@@ -286,6 +291,9 @@ def shop_html(p, src="web"):
                 '%s</table></div>' % rows)
   elif p["hours"]:
     info.append('<div class="r"><span class="i" aria-hidden="true">🕐</span><span>%s</span></div>' % e(p["hours"]))
+  for c in breaks[:4]:
+    info.append('<div class="r"><span class="i" aria-hidden="true">🌴</span><span>%s</span></div>'
+                % e(hours_mod.closure_text(c)))
   if p["phone"]:
     info.append('<div class="r"><span class="i" aria-hidden="true">📞</span><a href="tel:%s">%s</a></div>'
                 % (e(re.sub(r"[^\d+]", "", p["phone"])), e(p["phone"])))
