@@ -149,7 +149,7 @@ def parse_hours(text):
       folded.append(t)
   toks = folded
   rules = []
-  cur = {"days": [], "ranges": [], "closed": False, "ignore": False}
+  cur: dict = {"days": [], "ranges": [], "closed": False, "ignore": False}
 
   def flush():
     if cur["ignore"]:

@@ -54,7 +54,7 @@ class Onboard(OnboardTemplate):
         self.hours_box.text = hours[:200]
         self.phone_box.text = (g.get("phone") or "")[:40]
         if hours or g.get("phone"):
-            self.dom_nodes["more"].open = True
+            state.loose(self.dom_nodes["more"]).open = True
 
     def _step(self, n):
         self.step1.visible = n == 1

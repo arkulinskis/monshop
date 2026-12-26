@@ -61,7 +61,7 @@ class Poster(PosterTemplate):
         if el is None:
             el = window.document.createElement("style")
             el.id = "ms-page-size"
-            window.document.head.appendChild(el)
+            state.loose(window.document.head).appendChild(el)
         el.textContent = "@page { size: %s portrait; margin: 0; }" % self.size
         for k, _ in SIZES:
             state.cls(self.dom_nodes["sheet"], "size-" + k, k == self.size)

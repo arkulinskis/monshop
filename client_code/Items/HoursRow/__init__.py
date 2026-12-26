@@ -11,7 +11,7 @@ class HoursRow(HoursRowTemplate):
 
     def __init__(self, **properties):
         super().__init__(**properties)
-        it, d = self.item, self.dom_nodes
+        it, d = self.item, state.loose(self.dom_nodes)
         state.text(d["day"], it["name"][:3])
         d["day"].setAttribute("title", it["name"])
         ranges = it.get("ranges") or []
@@ -45,7 +45,7 @@ class HoursRow(HoursRowTemplate):
         self._redraw()
 
     def value(self):
-        d = self.dom_nodes
+        d = state.loose(self.dom_nodes)
         if d["closed"].checked:
             return [], ""
         out = []

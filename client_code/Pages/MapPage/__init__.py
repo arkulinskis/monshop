@@ -189,7 +189,7 @@ class MapPage(MapPageTemplate):
         self.set_query(event.currentTarget.getAttribute("data-q"))
 
     def _draw_filters(self):
-        chips = [{"key": k, "label": t, "on": k == self.filter} for k, t in FILTERS]
+        chips = state.loose([{"key": k, "label": t, "on": k == self.filter} for k, t in FILTERS])
         chips.append({"key": "ghosts", "label": "👻 Not on MonShop yet", "on": bool(self.show_ghosts),
                       "roles": ["ms-chip", "gh-chip"]})
         self.filter_panel.items = chips
@@ -405,14 +405,14 @@ class MapPage(MapPageTemplate):
             state.text(d["ghost_sub"], "Real shops and cafés from OpenStreetMap. Ask them to join, or claim yours.")
         state.text(d["ghost_more"], ("The %d nearest are listed. The map shows all %d." % (GHOST_LIST_MAX, len(shown)))
                    if len(shown) > GHOST_LIST_MAX else "")
-        self.ghost_panel.items = shown[:GHOST_LIST_MAX] if d["ghost_box"].open else []
+        self.ghost_panel.items = shown[:GHOST_LIST_MAX] if state.loose(d["ghost_box"]).open else []
         self.ghost_hint.visible = bool(shown) and not self.places
         if shown and not self.places:
             self.ghost_hint.text = ("But %s near here %s on MonShop yet. Ask them to join: tap a grey dot, or open the "
                                     "list below." % (fmt.plural(len(shown), "shop"), "isn't" if len(shown) == 1 else "aren't"))
 
     def ghost_toggle(self, event):
-        if self.dom_nodes["ghost_box"].open:
+        if state.loose(self.dom_nodes["ghost_box"]).open:
             self.ghost_panel.items = [g for g in self.ghosts if self._ghost_passes(g)][:GHOST_LIST_MAX]
 
     def _ghost(self, ref):
