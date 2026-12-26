@@ -84,15 +84,8 @@ def create_place(data):
   u = current_user()
   f = _clean_place_fields(data, creating=True)
   extra = {k[1:]: f.pop(k) for k in ("_week", "_tz", "_osm_ref") if k in f}
-  rivals = same_place(f["name"], f["lat"], f["lng"], extra.get("osm_ref"))
-  if any(r["owner"] == u for r in rivals):
-    raise Exception("You already opened this place. It's under My shop.")
-  if any(r["status"] in ("approved", "suspended") for r in rivals):
-    raise Exception("This place is already on MonShop and someone else runs it. If it's really yours, press Submit "
-                    "feedback and tell us: a person will look into it.")
-  # A claim ("I run this place") always waits for a person, and so does a place someone else is asking for too.
-  auto = bool(get_setting("auto_approve_" + f["kind"])) and not extra.get("osm_ref") and not rivals
-  p = _add_place(u, f, extra, auto)
+  p, rivals = _add_place(u, f, extra)
+  auto = p["status"] == "approved"
   if not auto:
     kind = "restaurant" if p["kind"] == "restaurant" else "shop"
     note = "\n\nCareful: %d other account(s) asked for the same place." % len(rivals) if rivals else ""
@@ -129,7 +122,16 @@ def home_currency(tz):
 
 
 @tables.in_transaction
-def _add_place(u, f, extra, auto):
+def _add_place(u, f, extra):
+  """The look for twins is in here too, so two people adding the same shop at once can't both slip through."""
+  rivals = same_place(f["name"], f["lat"], f["lng"], extra.get("osm_ref"))
+  if any(r["owner"] == u for r in rivals):
+    raise Exception("You already opened this place. It's under My shop.")
+  if any(r["status"] in ("approved", "suspended") for r in rivals):
+    raise Exception("This place is already on MonShop and someone else runs it. If it's really yours, press Submit "
+                    "feedback and tell us: a person will look into it.")
+  # A claim ("I run this place") always waits for a person, and so does a place someone else is asking for too.
+  auto = bool(get_setting("auto_approve_" + f["kind"])) and not extra.get("osm_ref") and not rivals
   if len(app_tables.places.search(owner=u)) >= MAX_PLACES_PER_USER and not u["is_admin"]:
     raise Exception(f"You can run up to {MAX_PLACES_PER_USER} places on MonShop. Write to us if you need more.")
   t = now()
@@ -139,7 +141,7 @@ def _add_place(u, f, extra, auto):
     currency=f.pop("currency", None) or home_currency(extra.get("tz") or f.get("tz")), **f)
   _write_extra(p, extra)
   refresh_search_text(p)
-  return p
+  return p, rivals
 
 
 @anvil.server.callable(require_user=True)
