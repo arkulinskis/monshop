@@ -6,7 +6,9 @@
     #sell/new              open another place        #sell/<id>            that place's dashboard
     #sell/<id>/settings    shop details              #council              the Shopkeepers' Council
     #sell/<id>/poster      the window QR poster      #sell/new/osm/node/123  claim a place from OpenStreetMap
-    #admin                 admin front desk
+    #sell/<id>/counter     passes open right now    #sell/<id>/plan       days off, week of specials, regulars card
+    #ask[/words]           ask the shops nearby     #ask/to/<id>          ask one shop
+    #street                the street in 3D         #admin                admin front desk
 A claim opened while signed out shows the shopkeeper pitch and is remembered (browser storage "claim") until the
 person has signed in. Every shop also has a plain web page outside the app: /s/<id> (server_code/shop_pages.py).
 The bare address opens #welcome for visitors and #map for signed-in people. Unknown addresses open the map.
@@ -44,6 +46,13 @@ def _pick(parts):
     if head == "fresh":
         from .Pages.Fresh import Fresh
         return Fresh, {}, "fresh", "", "Fresh near you · MonShop"
+    if head == "ask":
+        from .Pages.Ask import Ask
+        to = parts[2] if arg == "to" and len(parts) > 2 else None
+        return Ask, {"text": "" if to else "/".join(parts[1:]), "place_id": to}, "ask", "", "Ask the street · MonShop"
+    if head == "street":
+        from .Pages.Street import Street
+        return Street, {}, "map", "", "Walk down the street · MonShop"
     if head == "shop" and arg:
         from .Pages.Shop import Shop
         return Shop, {"place_id": arg}, "map", "", APP_NAME
@@ -80,6 +89,12 @@ def _sell(parts):
     if state.logged_in() and arg and len(parts) > 2 and parts[2] == "poster":
         from .Pages.Poster import Poster
         return Poster, {"place_id": arg}, "sell", "", "Window poster · MonShop"
+    if state.logged_in() and arg and len(parts) > 2 and parts[2] == "counter":
+        from .Pages.Counter import Counter
+        return Counter, {"place_id": arg}, "sell", "", "Counter · MonShop"
+    if state.logged_in() and arg and len(parts) > 2 and parts[2] == "plan":
+        from .Pages.Plan import Plan
+        return Plan, {"place_id": arg}, "sell", "", "Set it once · MonShop"
     if state.logged_in() and arg and len(parts) > 2 and parts[2] == "settings":
         from .Pages.ShopSettings import ShopSettings
         return ShopSettings, {"place_id": arg}, "sell", "", "Shop details · MonShop"

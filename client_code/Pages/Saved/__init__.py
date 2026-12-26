@@ -86,7 +86,8 @@ class Saved(SavedTemplate):
     def _remove(self, pid=None, **event_args):
         p = next((x for x in self.places if x["id"] == pid), None)
         name = p["name"] if p else "this place"
-        if not state.ask("Remove %s from your saved places? You'll lose the 5%% there." % name, yes="Remove"):
+        if not state.ask("Remove %s from your saved places? You'll lose the 5%% there%s." % (
+            name, " and the visits on your card" if (p or {}).get("card") else ""), yes="Remove"):
             return
         if state.call("toggle_bookmark", pid) is not state.FAIL:
             state.toast("Removed.")

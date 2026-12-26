@@ -155,7 +155,7 @@
     button(/Open my shop/).click();
     await until(() => /^#sell\/[\w]+$/.test(location.hash) && window.UI_READY && /Snap & post/.test($('.ms-main').innerText), 'dashboard', 30000);
     await sleep(800);
-    check('dashboard ' + location.hash, /Today's member word/);
+    check('dashboard ' + location.hash, /On the board today/);
     const dash = location.hash;
     await open(dash + '/settings', /Shop details/, () => /Cover photo/.test($('.ms-main').innerText) && $('.ap-map .leaflet-container'));
     await open('#sell/new', /Open another place|What are you/);

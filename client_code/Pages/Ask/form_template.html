@@ -1,0 +1,41 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ms-page narrow ask">
+      <h1 class="page-h1">Ask the street</h1>
+      <p class="ask-lead">Looking for something? Ask once. The shops nearby look on their shelves and answer with one tap.</p>
+      <div class="ask-one" anvil:name="one_box"><span>Asking only <b class="nm" anvil:dom-node="one_name"></b></span>
+        <anvil-component type="Button" name="all_button" prop:text="Ask every shop nearby" prop:role='["ms-link", "small"]'></anvil-component></div>
+      <div class="ask-bar">
+        <span class="ask-q" aria-hidden="true">Do you have</span>
+        <anvil-component type="TextBox" name="words" prop:placeholder="a 28 inch inner tube" prop:role='["ask-input"]'></anvil-component>
+        <anvil-component type="Button" name="ask_button" prop:text="Ask" prop:role='["ms-btn", "lg"]'></anvil-component>
+      </div>
+      <anvil-component type="RepeatingPanel" name="who_panel" prop:item_template="MonShop.Items.Chip" prop:role='["ms-chips"]'></anvil-component>
+      <p class="small muted ask-fine">Up to 12 shops within 3 km. They see the question, not who asked. If a shop puts something aside, it sees your first name. Your location isn't stored.</p>
+      <anvil-component type="Label" name="status_label" prop:role='["ask-status"]'></anvil-component>
+
+      <div class="ask-phones" anvil:name="phone_box">
+        <h2>You can still ring them</h2>
+        <p class="muted" anvil:dom-node="phone_some">Independent shops near you with a phone number on the map. &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>
+        <p class="muted" anvil:dom-node="phone_none">We couldn't find phone numbers around here either. <a href="#map">The map</a> shows which shops are nearby and lets you ask them to join.</p>
+        <anvil-component type="RepeatingPanel" name="phone_panel" prop:item_template="MonShop.Items.PhoneRow" prop:role='["walk-rows"]'></anvil-component>
+      </div>
+
+      <div anvil:name="mine_box">
+        <h2 class="ask-h">Your questions</h2>
+        <anvil-component type="RepeatingPanel" name="asks_panel" prop:item_template="MonShop.Items.AskRow" prop:role='["ask-rows"]'></anvil-component>
+      </div>
+
+      <div class="ask-ex" anvil:name="example_box">
+        <h2 class="ask-h">How an answer looks</h2>
+        <p class="small muted">An example with invented shops.</p>
+        <div class="ask-row">
+          <div class="ask-text">Do you have <b>a 28 inch inner tube</b>?</div>
+          <div class="ans hold"><span class="ans-s">Put aside until 18:00</span><div class="grow"><b>Example Bikes</b><div class="small">"Behind the counter, under your name."</div></div></div>
+          <div class="ans yes"><span class="ans-s">Yes, we have it</span><div class="grow"><b>Example Hardware</b><div class="small">"Two left, by the door."</div></div></div>
+          <div class="small muted">4 more shops looked and don't have it today.</div>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

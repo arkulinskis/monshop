@@ -17,7 +17,12 @@ class SavedRow(SavedRowTemplate):
         state.text(d["name"], p["name"])
         passes = p.get("passes") or 0
         state.text(d["meta"], "%s · %d on the shelf%s" % (fmt.cat_line(p), p.get("n_items") or 0,
-                                                          (" · used your pass %d×" % passes) if passes else ""))
+                                                          (" · opened your pass %d×" % passes) if passes else ""))
+        card = p.get("card") or {}
+        line = ("🎁 Yours now: " + ", ".join(card["due"])) if card.get("due") else (
+            "🎁 %d of %d visits to: %s" % (card["stamps"], card["every"], card["text"]) if card.get("every") else "")
+        state.text(d["card"], line)
+        state.show(d["card"], bool(line))
         state.text(d["special"], ("✨ " + p["special"]) if p.get("special") else "")
         state.show(d["special"], bool(p.get("special")))
         state.set_control_attr(self.remove_button, "aria-label", "Remove the bookmark for %s" % p["name"])

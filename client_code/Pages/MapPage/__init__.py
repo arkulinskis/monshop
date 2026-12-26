@@ -144,6 +144,8 @@ class MapPage(MapPageTemplate):
         st = p.get("open_state")
         if st and st.get("label"):
             special = '<div class="pop-oc"><span class="ms-oc %s">%s</span></div>' % (e(st.get("tone")), e(st["label"])) + special
+        if p.get("is_demo"):
+            special = '<div class="pop-oc"><span class="demo-tag">Demo shop, invented</span></div>' + special
         five = '<span class="ms-pill ink pop-five">5% for you</span>' if p.get("saved") else ""
         return ('<div class="ms-popup">%s<div class="bd"><h4>%s</h4><div class="small muted">%s · %s%s</div>%s'
                 '<div class="row pop-acts"><button type="button" class="ms-btn sm" data-act="open" data-arg="%s">Open</button>'
@@ -247,6 +249,8 @@ class MapPage(MapPageTemplate):
             self.demo_button.visible = bool(self.anywhere)
             self.list_panel.items = []
             return
+        state.set_attr(self.ask_link, "href", "#ask/" + str(window.encodeURIComponent(self.query)))
+        self.ask_box.visible = bool(self.query)
         if self.query:
             self.count_label.text = "%d match%s for “%s”" % (len(order), "es" if len(order) != 1 else "", self.query)
         else:

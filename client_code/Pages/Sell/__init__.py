@@ -5,6 +5,7 @@ from anvil.js import window
 
 from ._anvil_designer import SellTemplate
 from ... import catalog, fmt, photos, router, state
+from ...Components.Street3D import shop_json
 
 SPECIAL_FOR = [("today", "Until tonight"), ("3d", "3 days"), ("week", "A week"), ("none", "Until I clear it")]
 FLIP_TOAST = {"pinned": ("📌 Pinned to the top", "Unpinned"), "special": ("✨ Marked as special", "No longer special"),
@@ -32,6 +33,7 @@ class Sell(SellTemplate):
         self.shelf_panel.add_event_handler("x-edit", self._edit_item)
         self.shelf_panel.add_event_handler("x-flip", self._flip)
         self.shelf_panel.add_event_handler("x-delete", self._delete_item)
+        self.inbox_panel.add_event_handler("x-answer", self._answer)
         self.dom_nodes["cam_input"].addEventListener("change", self._picked)
         self.dom_nodes["gal_input"].addEventListener("change", self._picked)
         state.set_control_attr(self.special_box, "maxlength", "140")
@@ -102,16 +104,21 @@ class Sell(SellTemplate):
         self.snap.classes["pulse"] = not self.items
         state.text(n["word"], "%s %s" % (d["word"]["emoji"], d["word"]["word"]))
         state.text(n["st_members"], st["members"])
-        state.text(n["st_members_l"], "🔖 Members" + ((" (+%d this week)" % st["members_week"]) if st["members_week"] else ""))
+        state.text(n["st_counted"], st.get("counted_week") or 0)
+        state.text(n["st_members_l"], "Members" + ((" (+%d this week)" % st["members_week"]) if st["members_week"] else ""))
         state.text(n["st_week"], st["visits_week"])
         state.text(n["st_views"], st["views"])
         state.text(n["st_passes"], st["passes"])
         state.text(n["council_text"], "%s shopkeeper ideas are being built right now, %s already shipped. Suggest the next "
                                       "one, or vote." % (d["council"]["building"], d["council"]["shipped"]))
+        for link, page in ((self.counter_link, "counter"), (self.plan_link, "plan")):
+            state.set_attr(link, "href", "#sell/%s/%s" % (p["id"], page))
         self._render_special()
         self._render_today()
         self._render_spread()
         self._render_shelf()
+        self._render_asks(d["asks"])
+        self._render_front()
         if state.just_opened():
             state.confetti(["🏪", "🎉", "📸", "✨"])
 
@@ -127,21 +134,79 @@ class Sell(SellTemplate):
             state.text(n["status_title"], "Waiting for a quick check")
             state.text(n["status_text"], "A MonShop admin approves new places, usually within a day. Start posting now: "
                                          "everything goes live the moment you're approved.")
-            self.status_link.visible = False
+            self.status_link.visible = self.review_button.visible = False
         else:
             state.text(n["status_title"], "Not approved yet" if s == "rejected" else "Your page is paused")
             state.text(n["status_text"], self.place.get("reject_reason") or "")
             self.status_link.visible = True
+            self.review_button.visible = s == "rejected"
             state.set_attr(self.status_link, "href", "#sell/%s/settings" % self.place_id)
+
+    @handle("review_button", "click")
+    def review_button_click(self, **event_args):
+        res = state.call("ask_review", self.place_id)
+        if res is not state.FAIL:
+            self.place = res
+            self._render_status()
+            state.toast("Thanks. We'll look again, usually within a day.", "ok")
+
+    def _render_front(self):
+        """The shop in 3D, drawn from what is saved right now."""
+        self.front.show_one(shop_json(self.place, self.items))
+
+    # ------------------------------------------------------------ neighbours are asking
+    def _render_asks(self, box):
+        n = self.dom_nodes
+        on = not self.place.get("asks_off")
+        closes = (self.place.get("open_state") or {}).get("closes") or ""
+        closes = closes.zfill(5) if ":" in closes else "18:00"
+        self.asks_on.checked = on
+        self.inbox_panel.items = [dict(a, closes=closes) for a in box["waiting"]] if on else []
+        self.held_box.visible = bool(box["held"])
+        self.held_panel.items = box["held"]
+        state.show(n["inbox_empty"], not on or not box["waiting"])
+        state.text(n["inbox_empty"], ("Nobody is waiting for an answer. When someone nearby looks for something, their question "
+                                      "lands here and in your email.") if on else "Questions are off. Nobody can ask your shop.")
+
+    @handle("asks_on", "change")
+    def asks_on_change(self, **event_args):
+        off = not self.asks_on.checked
+        res = state.call("set_asks_off", self.place_id, off)
+        if res is not state.FAIL:
+            self.place["asks_off"] = off
+            state.toast("Questions are off." if off else "You're taking questions again.", "ok")
+        self._render_asks(self.data["asks"])
+
+    def _answer(self, rid, answer, note, until, text, **event_args):
+        res = state.call("answer_ask", rid, answer, note, until)
+        if res is state.FAIL:
+            self.load()  # taken back or already found: show what's really waiting
+            return
+        self.data["asks"] = res
+        self._render_asks(res)
+        state.refresh_me()
+        if answer == "no":
+            state.toast("Thanks for looking.")
+            return
+        state.toast("🤝 Told them you're keeping it." if answer == "hold" else "✓ Told them you have it.", "ok")
+        if not any((it.get("title") or "").lower() == text.lower() for it in self.items) and state.ask(
+                "Others may be looking for this too. Put “%s” on your shelf?" % text, yes="Put it on the shelf", no="No thanks"):
+            new = state.call("add_item", self.place_id, None, None, {"title": text[:1].upper() + text[1:]})
+            if new is not state.FAIL:
+                state.toast("On your shelf. Tap it to add a price or a note.", "ok")
+                self.load()
 
     # ------------------------------------------------------------ today's special
     def _render_special(self):
         p, n = self.place, self.dom_nodes
         self.special_now.visible = bool(p.get("special"))
         state.text(n["special_text"], p.get("special") or "")
+        planned = p.get("special_src") == "week"
         until = ("until " + fmt.fmt_when(p["special_until"])) if p.get("special_until") else "until you clear it"
-        state.text(n["special_until"], "Live on your page and map pin " + until)
-        self.special_box.text = p.get("special") or ""
+        state.text(n["special_until"], "From your week of specials. Type something else to show that instead." if planned
+                   else "Live on your page and map pin " + until)
+        self.clear_button.visible = not planned
+        self.special_box.text = "" if planned else (p.get("special") or "")
         self._draw_until()
 
     def _draw_until(self):
@@ -172,6 +237,7 @@ class Sell(SellTemplate):
         if res is not state.FAIL:
             self.place = res
             self._render_special()
+            self._render_front()
             state.toast("✨ Special is live.", "ok")
 
     @handle("clear_button", "click")
@@ -180,6 +246,7 @@ class Sell(SellTemplate):
         if res is not state.FAIL:
             self.place = res
             self._render_special()
+            self._render_front()
             state.toast("Special cleared.")
 
     # ------------------------------------------------------------ today (Open now)
@@ -194,12 +261,14 @@ class Sell(SellTemplate):
                        + ((" Right now they see your hours as typed: “%s”." % p["hours"]) if p.get("hours") else ""))
         elif mode == "closed":
             state.text(n["today_text"], "You're marked closed for today.")
+        elif mode == "planned":
+            state.text(n["today_text"], "You're on a break: %s." % ((p.get("closures") or [{}])[0].get("text") or "closed"))
         elif mode == "until":
             state.text(n["today_text"], "Today you close at %s." % (p.get("hours_today") or {}).get("close", ""))
         else:
             state.text(n["today_text"], p.get("hours_line") or "")
         self.today_acts.visible = has_hours
-        self.normal_button.visible = bool(mode)
+        self.normal_button.visible = mode in ("closed", "until")
         self.closed_today_button.visible = mode != "closed"
         state.show(n["today_hint"], has_hours)
         state.text(n["hours_link_text"], "🗓️ Change your weekly hours" if has_hours else "🗓️ Set your weekly opening hours")
@@ -212,6 +281,7 @@ class Sell(SellTemplate):
             return
         self.place = res
         self._render_today()
+        self._render_front()
         state.toast({"closed": "🚪 Marked closed for today. Back to normal tomorrow.",
                      "until": "⏰ Saved. Shoppers see your new closing time.",
                      "normal": "↩️ Back to your usual hours."}.get(mode, "Saved."), "ok")
@@ -307,6 +377,7 @@ class Sell(SellTemplate):
             if res is state.FAIL:
                 return False
             it.update(res)
+            self._render_front()
             state.toast("Saved.", "ok")
             return True
 

@@ -1,0 +1,46 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ms-page narrow plan">
+      <a class="back-link" anvil:name="back_link">← Back to my shop</a>
+      <div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">🗓️</span><p>Opening your calendar…</p></div>
+      <div class="ms-empty" anvil:name="locked_box"><span class="big" aria-hidden="true">🔒</span><h1>We couldn't open that shop</h1><a class="ms-btn teal" href="#sell">Back to my shop</a></div>
+      <div anvil:name="body">
+        <h1 class="page-h1">Set it once</h1>
+        <p class="ask-lead">Five minutes here, and your page looks after itself.</p>
+
+        <section class="plan-sec">
+          <h2>🌴 Days off</h2>
+          <p class="muted">Holidays, a wedding, a long weekend. Your page, your pin and Google's copy of your page say you're closed, and when you're back.</p>
+          <anvil-component type="RepeatingPanel" name="break_panel" prop:item_template="MonShop.Items.BreakRow" prop:role='["walk-rows"]'></anvil-component>
+          <p class="small muted" anvil:name="break_empty">Nothing planned.</p>
+          <div class="plan-dates">
+            <label>First day closed<input type="date" class="ms-time" anvil:dom-node="from"></label>
+            <label>Last day closed<input type="date" class="ms-time" anvil:dom-node="to"></label>
+            <anvil-component type="TextBox" name="break_note" prop:placeholder="Reason (optional)" prop:role='["ms-input"]'></anvil-component>
+            <anvil-component type="Button" name="break_button" prop:text="Add days off" prop:role='["ms-btn", "teal"]'></anvil-component>
+          </div>
+        </section>
+
+        <section class="plan-sec">
+          <h2>✨ A week of specials <span class="pack-tag" anvil:dom-node="week_tag"></span></h2>
+          <p class="muted">Soup on Monday, fish on Friday. Write it once and the right line shows every day, every week. Something you type on the dashboard always shows first.</p>
+          <anvil-component type="RepeatingPanel" name="day_panel" prop:item_template="MonShop.Items.DayRow" prop:role='["day-rows"]'></anvil-component>
+          <div class="row mt"><anvil-component type="Button" name="week_button" prop:text="Save my week" prop:role='["ms-btn", "sun"]'></anvil-component>
+            <anvil-component type="Button" name="week_off_button" prop:text="Switch it off" prop:role='["ms-link", "quiet", "small"]'></anvil-component></div>
+        </section>
+
+        <section class="plan-sec">
+          <h2>🎁 A card for your regulars <span class="pack-tag" anvil:dom-node="card_tag"></span></h2>
+          <p class="muted">The paper stamp card, without the paper. Visits you count at the Counter fill it, so nobody can stamp their own.</p>
+          <div class="reg-card"><div class="reg-dots" aria-hidden="true" anvil:dom-node="dots"></div><b class="nm" anvil:dom-node="card_text"></b></div>
+          <div class="plan-dates">
+            <label>Visits needed<input type="number" min="2" max="50" class="ms-time" anvil:dom-node="every" anvil:on-dom:input="self.every_change"></label>
+            <anvil-component type="TextBox" name="reward_box" prop:placeholder="e.g. a free coffee" prop:role='["ms-input"]'></anvil-component>
+            <anvil-component type="Button" name="reward_button" prop:text="Save the card" prop:role='["ms-btn", "sun"]'></anvil-component>
+          </div>
+          <anvil-component type="Button" name="reward_off_button" prop:text="Stop the card" prop:role='["ms-link", "quiet", "small"]'></anvil-component>
+        </section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

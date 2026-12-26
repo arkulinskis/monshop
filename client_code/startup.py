@@ -16,3 +16,9 @@ if state.logged_in():
 from . import lifetime  # one-time unlock: free until the App Secret stripe_secret_key is set
 lifetime.handle_return()
 router.start()
+
+from anvil.js import window
+if str(window.location.hostname) in ("localhost", "127.0.0.1"):  # tools/ui/seed.js on the local test server only
+    from . import auth
+    window.msTest = {"call": lambda fn, *a: state.call(fn, *a), "up": lambda n, e, p: str(auth.sign_up(n, e, p)),
+                     "in": lambda e, p: str(auth.sign_in(e, p)), "out": lambda: auth.sign_out()}

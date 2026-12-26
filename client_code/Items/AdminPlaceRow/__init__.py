@@ -41,6 +41,12 @@ class AdminPlaceRow(AdminPlaceRowTemplate):
         reason = p.get("reject_reason") if p["status"] != "approved" else ""
         state.text(d["reason"], ("Reason: " + reason) if reason else "")
         state.show(d["reason"], bool(reason))
+        note = "Claim of a place on the map: check they really run it." if p.get("claim") and p["status"] == "pending" else ""
+        if p.get("rivals"):
+            note = (note + " Also asked for by: " if note else "Looks like the same shop as: ") + ", ".join(
+                "%s (%s, %s)" % (r["name"], r["status"], r["email"] or "no owner") for r in p["rivals"])
+        state.text(d["claim"], note)
+        state.show(d["claim"], bool(note))
         thumbs = p.get("thumbs") or []
         for i, tile in enumerate((self.thumb1, self.thumb2, self.thumb3)):
             tile.visible = i < len(thumbs)

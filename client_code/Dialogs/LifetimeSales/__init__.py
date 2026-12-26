@@ -20,7 +20,7 @@ class LifetimeSales(LifetimeSalesTemplate):
 
     def load(self):
         d = state.call("admin_lifetime")
-        if not d:
+        if d is state.FAIL or not d:
             return
         s = d["settings"]
         if not d["key_set"]:
@@ -66,7 +66,7 @@ class LifetimeSales(LifetimeSalesTemplate):
                                                      else " (refund in Stripe)")
             return
         self._armed = None
-        if state.call("admin_lifetime_action", row_id, action):
+        if state.call("admin_lifetime_action", row_id, action) is not state.FAIL:
             state.toast({"capture": "Captured: the money is yours.", "cancel": "Hold cancelled.",
                          "refund": "Refunded.", "revoke": "Access taken back.", "sync": "Checked with Stripe."}[action], "ok")
         lifetime.reset()

@@ -16,6 +16,7 @@
         </div>
         <div class="mp-count">
           <anvil-component type="Label" name="count_label" prop:text="Finding places near you…" prop:role='["inline"]'></anvil-component>
+          <a href="#street" class="mp-walk">🚶 Walk it in 3D</a>
           <anvil-component type="Label" name="radius_label" prop:role='["inline"]'></anvil-component>
         </div>
         <div class="mp-list">
@@ -24,6 +25,8 @@
             <span class="big" aria-hidden="true">🤷</span>
             <h2>Nothing matches that here</h2>
             <p class="muted">Try a shorter word, a wildcard like ceram*, or search a wider area.</p>
+            <div class="mp-ask" anvil:name="ask_box"><a class="ms-btn block" anvil:name="ask_link">🙋 Ask the shops nearby</a>
+              <span class="small muted">They look on the shelf and answer with one tap.</span></div>
             <anvil-component type="Button" name="wider_button" prop:text="Search 3× wider" prop:role='["ms-btn", "ghost"]'></anvil-component>
           </div>
           <div class="ms-empty" anvil:name="none_box">

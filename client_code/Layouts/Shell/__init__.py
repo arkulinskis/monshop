@@ -5,11 +5,11 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import auth, router, state
+from ... import auth, lifetime, router, state
 
 
 class Shell(ShellTemplate):
-    """The frame around every page: the header (Explore, Fresh, Saved, My shop, Admin; Sign in or the avatar menu),
+    """The frame around every page: the header (Explore, Fresh, Ask, Saved, My shop, Admin; Sign in or the avatar menu),
     the footer (Submit feedback, Privacy & Terms, Contact developer, Parent company) and, on phones, the same five
     links as a bottom tab bar (CSS). Pages use it with <anvil-form layout="MonShop.Layouts.Shell">.
 
@@ -21,7 +21,7 @@ class Shell(ShellTemplate):
         super().__init__(**properties)
         self.copyright_label.text = "© %d MonShop" % datetime.date.today().year
         self._nav, self._mode = None, "landing"
-        self._links = {"map": self.nav_map, "fresh": self.nav_fresh, "saved": self.nav_saved, "sell": self.nav_sell,
+        self._links = {"map": self.nav_map, "fresh": self.nav_fresh, "ask": self.nav_ask, "saved": self.nav_saved, "sell": self.nav_sell,
                        "admin": self.nav_admin}
         self._outside = anvil.js.report_exceptions(self._close_menu_outside)
         self._keys = anvil.js.report_exceptions(self._key)
@@ -49,11 +49,23 @@ class Shell(ShellTemplate):
                 state.set_attr(link, "aria-current", "page")
             else:
                 state.set_attr(link, "aria-current", None)
+        self._dot(self.dom_nodes["ask_dot"], (me or {}).get("asks_new"), "new answers")
+        self._dot(self.dom_nodes["sell_dot"], (me or {}).get("asks_waiting"), "questions waiting")
+        self.menu_pack.visible = bool(me and me.get("places") and lifetime.gate_on())
         if me:
             self.avatar_button.text = me.get("initials") or "?"
             self.menu_name.text = me.get("name") or "You"
             self.menu_email.text = me.get("email") or ""
             state.set_control_attr(self.avatar_button, "aria-label", "Your menu")
+
+    def _dot(self, node, n, what):
+        state.text(node, n or "")
+        state.show(node, bool(n))
+        node.setAttribute("aria-label", "%s %s" % (n or 0, what))
+
+    def pack_click(self, event):
+        self.menu.visible = False
+        lifetime.offer()
 
     # ---- signing in and out
     @handle("signin_button", "click")

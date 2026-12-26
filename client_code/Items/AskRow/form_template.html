@@ -1,0 +1,7 @@
+<div class="ask-row">
+  <div class="ask-text">Do you have <b anvil:dom-node="text"></b>? <span class="small muted" anvil:dom-node="when"></span></div>
+  <anvil-component type="RepeatingPanel" name="answers_panel" prop:item_template="MonShop.Items.AnswerRow"></anvil-component>
+  <div class="ask-foot"><span class="small muted grow" anvil:dom-node="state"></span>
+    <anvil-component type="Button" name="found_button" prop:text="✓ Got it, thanks" prop:role='["ms-btn", "teal", "sm"]'></anvil-component>
+    <anvil-component type="Button" name="delete_button" prop:text="Delete" prop:role='["ms-link", "quiet", "small"]'></anvil-component></div>
+</div>

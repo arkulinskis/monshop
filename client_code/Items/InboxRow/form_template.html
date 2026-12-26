@@ -1,0 +1,12 @@
+<div class="inb-row">
+  <div class="inb-q">Do you have <b anvil:dom-node="text"></b>? <span class="small muted" anvil:dom-node="when"></span></div>
+  <div class="row inb-acts">
+    <anvil-component type="Button" name="yes_button" prop:text="✓ Yes" prop:role='["ms-btn", "teal"]'></anvil-component>
+    <anvil-component type="Button" name="hold_button" prop:text="🤝 Yes, I'll put it aside" prop:role='["ms-btn", "sun"]'></anvil-component>
+    <anvil-component type="Button" name="no_button" prop:text="Not today" prop:role='["ms-btn", "ghost"]'></anvil-component>
+    <anvil-component type="TextBox" name="note_box" prop:placeholder="Add a note (optional)" prop:role='["ms-input", "inb-note"]'></anvil-component>
+  </div>
+  <div class="row inb-hold" anvil:name="hold_row"><label>Keep it until <input type="time" class="ms-time" anvil:dom-node="until"></label>
+    <anvil-component type="Button" name="keep_button" prop:text="Put it aside" prop:role='["ms-btn", "sun", "sm"]'></anvil-component>
+    <span class="small muted">They see the time, and you see their first name.</span></div>
+</div>

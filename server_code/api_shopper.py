@@ -1,6 +1,8 @@
 """Shopper actions: bookmarks (= membership = 5% off), taps on posts, and reporting a post. The pass is in api_counter."""
 from datetime import timedelta
 
+import typing
+
 import anvil.server
 import anvil.tables as tables
 import anvil.tables.query as q
@@ -77,7 +79,8 @@ def tap_item(item_id):
   seen = list(anvil.server.session.get("tapped") or [])
   if rid(it) in seen or (u is not None and it["place"]["owner"] == u):
     return False
-  anvil.server.session["tapped"] = (seen + [rid(it)])[-200:]
+  session = typing.cast(typing.Any, anvil.server.session)
+  session["tapped"] = (seen + [rid(it)])[-200:]
   return set_col(it, "taps", int(col(it, "taps", 0)) + 1)
 
 

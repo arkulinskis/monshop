@@ -7,7 +7,8 @@
       <div anvil:name="body">
         <div class="ad-head">
           <h1>MonShop admin: the front desk</h1>
-          <a class="ms-btn ghost sm" href="#map">🗺️ Back to the map</a>
+          <div class="row"><anvil-component type="Button" name="lifetime_button" prop:text="Lifetime sales" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
+            <a class="ms-btn ghost sm" href="#map">🗺️ Back to the map</a></div>
         </div>
         <anvil-component type="RepeatingPanel" name="kpi_panel" prop:item_template="MonShop.Items.Kpi" prop:role='["ad-kpis"]'></anvil-component>
         <div class="ad-toggles">

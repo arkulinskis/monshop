@@ -11,9 +11,10 @@ layout_metadata:
         <nav class="ms-nav" aria-label="Main">
           <a href="#map" anvil:name="nav_map"><span class="ico" aria-hidden="true">🗺️</span><span>Explore</span></a>
           <a href="#fresh" anvil:name="nav_fresh"><span class="ico" aria-hidden="true">✨</span><span>Fresh</span></a>
+          <a href="#ask" anvil:name="nav_ask"><span class="ico" aria-hidden="true">🙋</span><span>Ask</span><span class="nav-dot" anvil:dom-node="ask_dot"></span></a>
           <a href="#saved" anvil:name="nav_saved"><span class="ico" aria-hidden="true">🔖</span><span>Saved</span></a>
           <span class="sep"></span>
-          <a href="#sell" class="sell" anvil:name="nav_sell"><span class="ico" aria-hidden="true">🏪</span><span>My shop</span></a>
+          <a href="#sell" class="sell" anvil:name="nav_sell"><span class="ico" aria-hidden="true">🏪</span><span>My shop</span><span class="nav-dot" anvil:dom-node="sell_dot"></span></a>
           <a href="#admin" class="admin" anvil:name="nav_admin"><span class="ico" aria-hidden="true">🛠️</span><span>Admin</span></a>
         </nav>
         <div class="ms-header-right">
@@ -29,6 +30,7 @@ layout_metadata:
               <a href="#saved">🔖 Saved places &amp; passes</a>
               <a href="#sell">🏪 My shop</a>
               <a href="#council">🗳️ Shopkeepers' Council</a>
+              <button type="button" anvil:name="menu_pack" anvil:on-dom:click="self.pack_click">🎁 Lifetime access</button>
               <a href="#admin" anvil:name="menu_admin">🛠️ Admin</a>
               <a href="#welcome">🏠 About MonShop</a>
               <button type="button" data-lk-open="overview">🔒 Privacy &amp; Terms</button>

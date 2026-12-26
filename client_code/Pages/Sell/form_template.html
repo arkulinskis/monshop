@@ -4,28 +4,24 @@
       <div anvil:name="pitch">
         <div class="lp-door keep sell-pitch">
           <span class="deco" aria-hidden="true">🏪</span>
-          <div class="who">For shopkeepers &amp; restaurateurs</div>
           <h1 class="pitch-h">Put your shop on the map in two minutes.</h1>
           <anvil-component type="Label" name="claim_note" prop:role='["claim-note"]' prop:visible="false" prop:text="🏪 Claiming your place from the map? Make your free shopkeeper account first: its name, address and hours are filled in for you."></anvil-component>
           <ul>
             <li>Snap a photo of something you sell. Add a price, or don't. It's live.</li>
             <li>Keep just your top 20 things. No catalogue, no spreadsheets.</li>
             <li>People who bookmark you get 5% off, so they come back.</li>
-            <li>You get a vote on what MonShop builds next.</li>
+            <li>Neighbours ask what they're looking for. You answer with one tap.</li>
           </ul>
           <div class="acts">
             <anvil-component type="Button" name="join_button" prop:text="🏪 Open my shop, free" prop:role='["ms-btn", "teal", "xl"]'></anvil-component>
             <anvil-component type="Button" name="login_button" prop:text="I already have an account" prop:role='["ms-btn", "ghost"]'></anvil-component>
           </div>
         </div>
-        <div class="lp-steps mt-lg">
-          <div class="lp-step"><span class="n" aria-hidden="true">1</span><span class="e" aria-hidden="true">✍️</span><h2>Name &amp; type</h2>
-            <p class="muted">Shop or restaurant? Pick what you sell from a list of icons.</p></div>
-          <div class="lp-step"><span class="n" aria-hidden="true">2</span><span class="e" aria-hidden="true">📍</span><h2>Where you are</h2>
-            <p class="muted">Tap "I'm at my shop" or type the address. Drag the pin to your door.</p></div>
-          <div class="lp-step"><span class="n" aria-hidden="true">3</span><span class="e" aria-hidden="true">📸</span><h2>Snap something</h2>
-            <p class="muted">Your phone camera opens. Take the photo, add a price if you like. Done.</p></div>
-        </div>
+        <ol class="nd-steps mt-lg">
+          <li><h2>Name &amp; type</h2><p>Shop or restaurant? Pick what you sell from a list of icons.</p></li>
+          <li><h2>Where you are</h2><p>Tap "I'm at my shop" or type the address. Drag the pin to your door.</p></li>
+          <li><h2>Snap something</h2><p>Your phone camera opens. Take the photo, add a price if you like. Done.</p></li>
+        </ol>
         <p class="center muted mt-lg">Questions or ideas? The <a href="#council">Shopkeepers' Council</a> is where shopkeepers steer MonShop.</p>
       </div>
 
@@ -46,24 +42,27 @@
         </div>
         <div class="sk-status" anvil:name="status_box"><span class="i" aria-hidden="true" anvil:dom-node="status_icon"></span><div>
           <b anvil:dom-node="status_title"></b><br><span class="small" anvil:dom-node="status_text"></span>
-          <a anvil:name="status_link"> Fix your shop details and we'll look again.</a></div></div>
-        <label class="sk-snap" anvil:name="snap">
-          <input type="file" accept="image/*" capture="environment" anvil:dom-node="cam_input">
-          <span class="cam" aria-hidden="true">📸</span>
-          <span><span class="t">Snap &amp; post</span>
-            <span class="s">Point your phone at something you're selling. Price optional. Done in ten seconds.</span></span>
-        </label>
-        <div class="row sk-gal-row">
-          <label class="sk-gal ms-btn ghost sm"><input type="file" accept="image/*" anvil:dom-node="gal_input">🖼️ Pick from gallery</label>
-          <span class="small muted">Photos are shrunk on your phone first, so posting is quick even on slow wifi.</span>
-        </div>
-        <div class="sk-grid">
-          <div>
-            <div class="ms-card">
-              <h2 class="card-h">✨ Today's special</h2>
-              <p class="small muted sp-help">One line at the top of your page and a sparkle on your map pin.</p>
-              <div class="sp-special sp-current" anvil:name="special_now"><span class="s-ico" aria-hidden="true">✨</span><div class="grow">
-                <div class="s-t" anvil:dom-node="special_text"></div>
+          <a anvil:name="status_link">Fix your shop details</a>
+          <anvil-component type="Button" name="review_button" prop:text="I fixed it, look again" prop:role='["ms-btn", "teal", "sm"]'></anvil-component></div></div>
+        <section class="sk-top">
+          <div class="sk-window">
+            <anvil-component type="MonShop.Components.Street3D" name="front"></anvil-component>
+            <p class="small muted">Your shop as people see it right now. Hours, the board outside and the window follow what you post.</p>
+          </div>
+          <div class="sk-do">
+            <label class="sk-snap" anvil:name="snap">
+              <input type="file" accept="image/*" capture="environment" anvil:dom-node="cam_input">
+              <span class="cam" aria-hidden="true">📸</span>
+              <span><span class="t">Snap &amp; post</span>
+                <span class="s">Point your phone at something you're selling. Price optional.</span></span>
+            </label>
+            <div class="row sk-gal-row">
+              <label class="sk-gal ms-btn ghost sm"><input type="file" accept="image/*" anvil:dom-node="gal_input">🖼️ Pick from gallery</label>
+            </div>
+            <div class="sk-line">
+              <h2>✨ On the board today</h2>
+              <div class="sk-sp-now" anvil:name="special_now"><div class="grow">
+                <div class="s-t nm" anvil:dom-node="special_text"></div>
                 <div class="small muted" anvil:dom-node="special_until"></div></div>
                 <anvil-component type="Button" name="clear_button" prop:text="Clear" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component></div>
               <div class="row sp-edit">
@@ -71,8 +70,8 @@
                 <anvil-component type="Button" name="special_button" prop:text="Save" prop:role='["ms-btn", "sun"]'></anvil-component></div>
               <anvil-component type="RepeatingPanel" name="until_panel" prop:item_template="MonShop.Items.Chip" prop:role='["ms-chips", "sp-until"]'></anvil-component>
             </div>
-            <div class="ms-card sk-today mt">
-              <h2 class="card-h">🕐 Today</h2>
+            <div class="sk-line sk-today">
+              <h2>🕐 Today</h2>
               <div class="sk-today-now"><span class="ms-oc big" anvil:dom-node="today_oc"></span>
                 <span class="small muted" anvil:dom-node="today_text"></span></div>
               <div class="row sk-today-acts" anvil:name="today_acts">
@@ -88,47 +87,59 @@
               <p class="small muted sk-today-hint" anvil:dom-node="today_hint">Shoppers see it at once. It resets by itself at midnight.</p>
               <a class="small sk-hours-link" anvil:name="hours_link"><span anvil:dom-node="hours_link_text">🗓️ Set your weekly opening hours</span></a>
             </div>
-            <div class="ms-section-title"><h2 anvil:dom-node="top_title">Your top 20</h2>
-              <span class="small muted" anvil:dom-node="top_count"></span></div>
-            <div class="sk-meter" role="progressbar" aria-label="How full your shelf is" anvil:dom-node="meter"><i anvil:dom-node="meter_fill"></i></div>
-            <anvil-component type="RepeatingPanel" name="shelf_panel" prop:item_template="MonShop.Items.ShelfItem" prop:role='["sk-shelf"]'></anvil-component>
-            <div class="ms-empty" anvil:name="shelf_empty"><span class="big" aria-hidden="true">📸</span><h2>Your shelf is empty</h2>
-              <p class="muted">Tap the big green button and photograph the first thing a customer sees when they walk in.</p></div>
-            <p class="small muted mt">📌 Pinned posts stay at the top and never retire. When you post a 21st thing, your oldest
-              unpinned post retires to keep the shelf fresh.</p>
           </div>
-          <div class="sk-side">
-            <div class="sk-word">
-              <div class="small sk-word-l">Today's member word</div>
-              <div class="w" anvil:dom-node="word"></div>
-              <div class="small sk-word-p">A customer shows a live MonShop pass (moving stripes, ticking clock) with this word and
-                your name? Give them 5% off. It changes every day.</div>
+        </section>
+
+        <section class="sk-ask">
+          <div class="sk-ask-h"><h2>🙋 Neighbours are asking</h2>
+            <anvil-component type="CheckBox" name="asks_on" prop:text="Take questions" prop:role='["asks-on"]'></anvil-component></div>
+          <anvil-component type="RepeatingPanel" name="inbox_panel" prop:item_template="MonShop.Items.InboxRow"></anvil-component>
+          <p class="muted" anvil:dom-node="inbox_empty">Nobody is waiting for an answer. When someone nearby looks for something, their question lands here and in your email.</p>
+          <div anvil:name="held_box"><h3>Put aside today</h3>
+            <anvil-component type="RepeatingPanel" name="held_panel" prop:item_template="MonShop.Items.HeldRow"></anvil-component></div>
+        </section>
+
+        <nav class="sk-doors" aria-label="Shop tools">
+          <a anvil:name="counter_link"><span class="e" aria-hidden="true">🛎️</span><span><b>Counter</b><br><span class="small">Leave it open by the till. Passes show up, you tap.</span></span></a>
+          <a anvil:name="plan_link"><span class="e" aria-hidden="true">🗓️</span><span><b>Set it once</b><br><span class="small">Days off, a week of specials, a card for regulars.</span></span></a>
+          <a anvil:name="poster_link"><span class="e" aria-hidden="true">🖨️</span><span><b>Window poster</b><br><span class="small">A QR code for your door, ready to print.</span></span></a>
+        </nav>
+
+        <div class="ms-section-title"><h2 anvil:dom-node="top_title">Your top 20</h2>
+          <span class="small muted" anvil:dom-node="top_count"></span></div>
+        <div class="sk-meter" role="progressbar" aria-label="How full your shelf is" anvil:dom-node="meter"><i anvil:dom-node="meter_fill"></i></div>
+        <anvil-component type="RepeatingPanel" name="shelf_panel" prop:item_template="MonShop.Items.ShelfItem" prop:role='["sk-shelf"]'></anvil-component>
+        <div class="ms-empty" anvil:name="shelf_empty"><span class="big" aria-hidden="true">📸</span><h2>Your shelf is empty</h2>
+          <p class="muted">Tap the big green button and photograph the first thing a customer sees when they walk in.</p></div>
+        <p class="small muted mt">📌 Pinned posts stay at the top and never retire. When you post a 21st thing, your oldest
+          unpinned post retires to keep the shelf fresh.</p>
+
+        <section class="sk-nums">
+          <h2>How it's going</h2>
+          <dl>
+            <div><dt anvil:dom-node="st_members_l">Members</dt><dd anvil:dom-node="st_members"></dd></div>
+            <div><dt>Visits counted this week</dt><dd anvil:dom-node="st_counted"></dd></div>
+            <div><dt>Passes opened this week</dt><dd anvil:dom-node="st_week"></dd></div>
+            <div><dt>Passes opened, all time</dt><dd anvil:dom-node="st_passes"></dd></div>
+            <div><dt>Page views</dt><dd anvil:dom-node="st_views"></dd></div>
+          </dl>
+        </section>
+
+        <section class="sk-foot">
+          <div><h2>📣 Spread the word</h2>
+            <p class="small muted">Your shop's own web page: Google and AI assistants can read it, and it opens without the app.</p>
+            <a class="sk-link" target="_blank" rel="noopener" anvil:dom-node="page_link"></a>
+            <div class="row sk-spread-acts">
+              <anvil-component type="Button" name="share_button" prop:text="🔗 Share" prop:role='["ms-btn", "sm"]'></anvil-component>
+              <anvil-component type="Button" name="copy_button" prop:text="Copy link" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
             </div>
-            <div class="sk-stats">
-              <div class="sk-stat"><div class="n" anvil:dom-node="st_members"></div><div class="l" anvil:dom-node="st_members_l"></div></div>
-              <div class="sk-stat"><div class="n" anvil:dom-node="st_week"></div><div class="l">🎟️ Passes shown this week</div></div>
-              <div class="sk-stat"><div class="n" anvil:dom-node="st_views"></div><div class="l">👀 Page views</div></div>
-              <div class="sk-stat"><div class="n" anvil:dom-node="st_passes"></div><div class="l">🧾 Passes shown, all time</div></div>
-            </div>
-            <div class="sk-council">
-              <div class="sk-council-e" aria-hidden="true">🗳️</div>
-              <h2 class="card-h">You steer MonShop</h2>
-              <p class="small" anvil:dom-node="council_text"></p>
-              <a class="ms-btn plum sm" href="#council">Open the Shopkeepers' Council</a>
-            </div>
-            <div class="ms-card sk-spread">
-              <h2 class="card-h">📣 Spread the word</h2>
-              <p class="small muted">Your shop's own web page: Google and AI assistants can read it, and it opens without the app.</p>
-              <a class="sk-link" target="_blank" rel="noopener" anvil:dom-node="page_link"></a>
-              <div class="row sk-spread-acts">
-                <anvil-component type="Button" name="share_button" prop:text="🔗 Share" prop:role='["ms-btn", "sm"]'></anvil-component>
-                <anvil-component type="Button" name="copy_button" prop:text="Copy link" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
-                <a class="ms-btn teal sm" anvil:name="poster_link">🖨️ Window poster</a>
-              </div>
-              <div class="small sk-spread-stats" anvil:dom-node="spread_stats"></div>
-            </div>
-          </div>
-        </div>
+            <div class="small sk-spread-stats" anvil:dom-node="spread_stats"></div></div>
+          <div><h2>🎟️ The 5% pass</h2>
+            <p class="small muted">Today's word is <b anvil:dom-node="word"></b>. No phone at the till? Check the word, the moving stripes and the ticking clock, and give 5% off. Only visits you tap on the Counter are counted.</p></div>
+          <div><h2>🗳️ You steer MonShop</h2>
+            <p class="small muted" anvil:dom-node="council_text"></p>
+            <a class="ms-btn plum sm" href="#council">Open the Shopkeepers' Council</a></div>
+        </section>
       </div>
     </div>
   </anvil-block>

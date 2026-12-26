@@ -1,0 +1,33 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="st">
+      <div class="st-head">
+        <div><h1 class="page-h1">Walk down the street</h1>
+          <p class="muted st-sum" anvil:dom-node="sum">Shops near you, in walking order. Lights on means open, a shutter means closed.</p></div>
+        <a class="ms-btn ghost sm" href="#map">🗺️ Back to the map</a>
+      </div>
+      <div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">🚶</span><p>Lacing our shoes…</p></div>
+      <div class="ms-empty" anvil:name="error_box"><span class="big" aria-hidden="true">📡</span><h2>Couldn't load the street</h2><p class="muted">Check your connection and try again.</p></div>
+      <div class="ms-empty" anvil:name="empty_box"><span class="big" aria-hidden="true">🏘️</span><h2>No MonShop places on this street yet</h2>
+        <p class="muted">The map shows the independent shops around you that haven't joined. Ask them to.</p><a class="ms-btn" href="#map">Open the map</a></div>
+      <div anvil:name="body">
+        <p class="demo-note" anvil:name="demo_note">🧪 Demo street: these shops are invented to show how MonShop works. No real shops have joined around here yet.</p>
+        <div class="st-scene">
+          <anvil-component type="MonShop.Components.Street3D" name="scene"></anvil-component>
+          <div class="st-arrows">
+            <anvil-component type="Button" name="prev_button" prop:text="← Previous shop" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
+            <anvil-component type="Button" name="next_button" prop:text="Next shop →" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
+          </div>
+        </div>
+        <div class="st-card">
+          <div class="grow"><h2 class="nm" anvil:dom-node="name"></h2>
+            <div class="muted small" anvil:dom-node="meta"></div>
+            <div class="row st-now"><span class="ms-oc big" anvil:dom-node="oc"></span><span class="st-sp" anvil:dom-node="special"></span></div></div>
+          <a class="ms-btn lg" anvil:name="go_link">Go in →</a>
+        </div>
+        <h2 class="st-all">Everyone on this walk</h2>
+        <anvil-component type="RepeatingPanel" name="walk_panel" prop:item_template="MonShop.Items.WalkRow" prop:role='["walk-rows"]'></anvil-component>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

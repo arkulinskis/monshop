@@ -8,6 +8,7 @@
       <div anvil:name="body">
         <div class="sp-owner" anvil:name="owner_bar"><span>🏪 This is your place. This is what shoppers see.</span>
           <a class="ms-btn teal sm" anvil:name="manage_link">Manage my shop</a></div>
+        <p class="demo-note" anvil:name="demo_note">🧪 Demo shop: an invented name at a real address in Riga, here to show how MonShop works.</p>
         <div class="sp-hero" anvil:name="hero">
           <div class="bg" anvil:dom-node="hero_bg"></div><div class="shade" anvil:dom-node="hero_shade"></div>
           <div class="in">
@@ -21,6 +22,7 @@
             <div class="sp-special" anvil:name="special_box"><span class="s-ico" aria-hidden="true">✨</span><div>
               <div class="small sp-special-l" anvil:dom-node="special_label"></div>
               <div class="s-t" anvil:dom-node="special_text"></div></div></div>
+            <a class="sp-ask" anvil:name="ask_link"><span aria-hidden="true">🙋</span><span class="grow"><b>Looking for something else?</b><br><span class="small">Ask them. They answer with one tap, and can put it aside for you.</span></span><span aria-hidden="true">→</span></a>
             <div class="ms-section-title first"><h2>On the shelf</h2><span class="muted small" anvil:dom-node="shelf_count"></span></div>
             <anvil-component type="RepeatingPanel" name="shelf_panel" prop:item_template="MonShop.Items.ShelfTile" prop:role='["sp-shelf"]'></anvil-component>
             <div class="ms-empty" anvil:name="shelf_empty"><span class="big" aria-hidden="true">📸</span><h2>Nothing posted yet</h2>
@@ -41,6 +43,7 @@
               <div class="r"><span class="i" aria-hidden="true">📍</span><span><span anvil:dom-node="address"></span><br><a target="_blank" rel="noopener" anvil:dom-node="directions">Get directions →</a></span></div>
               <div class="r" anvil:dom-node="hours_row"><span class="i" aria-hidden="true">🕐</span><span class="grow"><span anvil:dom-node="hours"></span>
                 <table class="sp-week" aria-label="Opening hours" anvil:dom-node="week"><tbody anvil:dom-node="week_body"></tbody></table></span></div>
+              <div class="r" anvil:dom-node="breaks_row"><span class="i" aria-hidden="true">🌴</span><span class="grow" anvil:dom-node="breaks"></span></div>
               <div class="r" anvil:dom-node="phone_row"><span class="i" aria-hidden="true">📞</span><a anvil:dom-node="phone"></a></div>
               <div class="r" anvil:dom-node="web_row"><span class="i" aria-hidden="true">🌐</span><a target="_blank" rel="noopener" anvil:dom-node="web"></a></div>
               <p class="sp-about" anvil:dom-node="about"></p>

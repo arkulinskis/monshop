@@ -1,0 +1,20 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ms-page narrow ctr">
+      <a class="back-link" anvil:name="back_link">← Back to my shop</a>
+      <div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">🛎️</span><p>Opening the till…</p></div>
+      <div class="ms-empty" anvil:name="locked_box"><span class="big" aria-hidden="true">🔒</span><h1>We couldn't open this counter</h1>
+        <p class="muted">Only the shop's owner can count visits. If this is your shop, check your connection.</p>
+        <anvil-component type="Button" name="retry_button" prop:text="Try again" prop:role='["ms-btn", "teal"]'></anvil-component></div>
+      <div anvil:name="board">
+        <div class="ctr-head"><div><h1 class="page-h1">Counter</h1><div class="muted nm" anvil:dom-node="name"></div></div>
+          <div class="ctr-n"><b anvil:dom-node="today">0</b><span>counted today</span></div></div>
+        <anvil-component type="Label" name="news" prop:role='["ctr-news"]'></anvil-component>
+        <anvil-component type="RepeatingPanel" name="pass_panel" prop:item_template="MonShop.Items.CounterRow"></anvil-component>
+        <div class="ctr-empty" anvil:name="empty_box"><div class="ctr-pulse" aria-hidden="true"></div>
+          <h2>Waiting for a pass</h2><p class="muted">When a member opens their pass, it appears here in a few seconds. Tap it to count the visit.</p></div>
+        <p class="small muted ctr-how">Today's word is <b anvil:dom-node="word"></b>. The four numbers here match the ones on their phone. A screenshot or an old pass never shows up on this screen, and nobody is counted twice in a day.</p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

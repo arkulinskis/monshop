@@ -89,6 +89,12 @@ class Shop(ShopTemplate):
         self.special_box.visible = bool(p.get("special"))
         state.text(d["special_label"], "Today at %s" % p["name"])
         state.text(d["special_text"], p.get("special") or "")
+        self.demo_note.visible = bool(p.get("is_demo"))
+        self.ask_link.visible = bool(p.get("asks")) and not self.data.get("is_owner")
+        state.set_attr(self.ask_link, "href", "#ask/to/%s" % p["id"])
+        breaks = " · ".join(c["text"] for c in p.get("closures") or [])
+        state.show(d["breaks_row"], bool(breaks))
+        state.text(d["breaks"], breaks)
         # the shelf
         state.text(d["shelf_count"], "%d of their top 20" % len(items))
         self.shelf_panel.items = [{"it": it, "currency": p.get("currency")} for it in items]
@@ -153,12 +159,18 @@ class Shop(ShopTemplate):
         self.five_title.text = "You're a member here" if saved else "Bookmark for 5% off"
         self.five_text.text = ("Show your live pass at the counter for 5% off." if saved
                                else "Bookmark %s and get 5%% off every visit. %s." % (self.p["name"], members))
+        r = self.data.get("reward")
+        if r:
+            self.five_text.text += " After %d visits: %s." % (r["every"], r["text"])
         self.pass_button.visible = saved
         self.unsave_button.visible = saved
         self.save_button.visible = not saved
 
     # ------------------------------------------------------------ actions
     def _toggle_save(self):
+        if self.data.get("saved") and self.data.get("card") and not state.ask(
+                "Remove the bookmark? The visits and rewards on your card here go too.", yes="Remove"):
+            return
         if not state.logged_in():
             if not state.ask_login("signup", reason="Create a free account to bookmark %s and get 5%% off there." % self.p["name"]):
                 return
@@ -188,6 +200,8 @@ class Shop(ShopTemplate):
 
     def _open_item(self, it=None, **event_args):
         from ...Dialogs.ItemView import open_item
+        if it:
+            state.call("tap_item", it["id"], quiet=True)
         open_item(it, self.p)
 
     @handle("share_button", "click")

@@ -10,11 +10,16 @@ Written by tools/lifetime_rollout.py from APP_MAKER/money/lifetime/plan.json; ed
 """
 APP_NAME = "MonShop"
 FREE = [
-    "Every paid feature, for good",
+    "Your place on the map, 20 posts, today's special and your own web page",
+    "Answering neighbours' questions and putting things aside",
+    "Counting visits at the counter, and the 5% pass",
+    "Opening hours, days off, the window poster and your numbers",
 ]
 PAID = [
-    "Every paid feature, for good",
+    "A card for your regulars: a reward after as many visits as you choose",
+    "A week of specials: write it once, the right line shows every day",
+    "Both for every shop you run on MonShop",
 ]
-PRICE = 34
+PRICE = 49
 CAPS = {}
 FREE_CAPS = {}
