@@ -1328,7 +1328,7 @@ name: MonShop
 native_deps:
   head_html: |-
     <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
-    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
+    <script defer src="_/theme/nd-stage.js?v=e8e42a9000"></script>
     <script defer src="_/theme/ms-nd.js?v=a76e5c5609"></script>
     <!-- Prepsto feedback panel (the only feedback channel): every Submit feedback link (data-prepsto-open) opens it -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="n3hxrpp" data-button="false" data-label="Submit feedback" async></script>
@@ -1376,9 +1376,9 @@ native_deps:
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=8f508d76cd">
-    <link rel="stylesheet" href="_/theme/app.css?v=62fb2ab72a">
+    <link rel="stylesheet" href="_/theme/app.css?v=aaf0d5942c">
     <script src="_/theme/app-kit.js?v=b682771c03"></script>
-    <script src="_/theme/monshop.js?v=75a38b8a05"></script>
+    <script src="_/theme/monshop.js?v=c699dbd595"></script>
 package_name: MonShop
 runtime_options:
   client_version: '3'

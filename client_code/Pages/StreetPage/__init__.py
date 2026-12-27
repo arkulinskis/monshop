@@ -44,7 +44,8 @@ class StreetPage(StreetPageTemplate):
             d["dots"].innerHTML = "".join("<i%s></i>" % (" class='on'" if i < n else "") for i in range(c["need"]))
             state.text(d["card_t"], "%d different shops, then: %s" % (c["need"], c["perk"]))
             state.text(d["card_me"], "Thank you, you had yours." if me.get("given") else ("Full! Show your 5%% pass at %s." % (c["where"] or "any of these shops"))
-                       if me.get("done") else "%d of %d so far." % (n, c["need"]) if n else "")
+                       if me.get("done") else "You have every stamp, but the last perk was already earned." if n >= c["need"]
+                       else "%d of %d so far." % (n, c["need"]) if n else "")
             state.text(d["card_how"], "Bookmark a shop, open your 5%% pass at the counter, and the shopkeeper counts your visit. That's your stamp. "
                                       "Until %s, %s." % (fmt.fmt_day(c["until"]), "%d perks left" % c["left"] if c["left"] else "but all perks are taken"))
         self.walk_panel.items = s["walks"]

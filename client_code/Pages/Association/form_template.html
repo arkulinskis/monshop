@@ -51,7 +51,7 @@
         <section class="ms2-sec"><h2>🚶 Walks</h2>
           <p class="muted">A route past your shops for a season. Shops join it themselves, and we put them in walking order.</p>
           <anvil-component type="RepeatingPanel" name="trail_panel" prop:item_template="MonShop.Items.TrailAdmin"></anvil-component><p class="small muted" anvil:dom-node="trail_none">No walk yet.</p>
-          <anvil-component type="Button" name="trail_button" prop:text="Plan a walk" prop:role='["ms-btn", "ghost"]'></anvil-component></section>
+          <div class="mt"><anvil-component type="Button" name="trail_button" prop:text="Plan a walk" prop:role='["ms-btn", "ghost"]'></anvil-component></div></section>
 
         <section class="ms2-sec"><h2>🎁 One stamp card for the street <span class="pack-tag" anvil:dom-node="card_tag"></span></h2>
           <p class="muted">A visit counts when the shopkeeper taps the person's pass on their own screen. A screenshot doesn't work, and one shop is one stamp.</p>
@@ -61,7 +61,7 @@
             <label class="ms2-wide">What they get<anvil-component type="TextBox" name="perk_box" prop:placeholder="e.g. a free hot chocolate" prop:role='["ms-input"]'></anvil-component></label>
             <label>How many you give away<input type="number" min="1" max="5000" class="ms-time" anvil:dom-node="limit"></label>
             <label>Last day<input type="date" class="ms-time" anvil:dom-node="until"></label>
-            <label class="ms2-wide">Where they pick it up<anvil-component type="DropDown" name="where_drop" prop:role='["ms-input"]'></anvil-component></label></div>
+            <label class="ms2-wide">Where they pick it up<anvil-component type="DropDown" name="where_drop" prop:role='["ms-select"]'></anvil-component></label></div>
           <div class="row mt"><anvil-component type="Button" name="card_button" prop:text="Save the card" prop:role='["ms-btn", "sun"]'></anvil-component><anvil-component type="Button" name="stop_button" prop:text="Stop the card" prop:role='["ms-link", "quiet", "small"]'></anvil-component></div>
           <p class="small muted mt">A full card can be picked up until 14 days after the last day. Once people collect, you can only make it easier.</p></section>
 

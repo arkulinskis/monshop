@@ -142,11 +142,11 @@ class Association(AssociationTemplate):
             state.text(n[node], "Not yet" if w[key] is None else w[key])
         state.text(n["w_active"], "%d of %d" % (w["active"], w["shops"]))
         state.text(n["w_posts"], w["posts"])
-        state.text(n["week_why"], ("“Not yet” protects your shops: a total shows from %d shops on, when at least %d of them have visits." %
+        state.text(n["week_why"], ("“Not yet” protects your shops: a total shows from %d shops on, when shops of at least %d other shopkeepers had visits." %
                                    (r["shops"], r["givers"])) if w["counted"] is None or w["pages"] is None else "")
         state.text(n["top"], "Opened most: " + ", ".join("%s (%s)" % (t["title"], t["shop"]) for t in w["top"]) if w["top"] else "")
-        self.bars.visible = len(weeks) > 1
-        if len(weeks) > 1:
+        self.bars.visible = len(weeks) > 1 and any(x["counted"] is not None for x in weeks)
+        if self.bars.visible:
             self.bars.show(weeks, "counted", "visits counted")
         more = self.d["weeks_kept"] - len(weeks)
         self.more_button.visible = more > 0
@@ -188,7 +188,7 @@ class Association(AssociationTemplate):
         self.where_drop.items = [("Any shop of the street", "")] + [(x["name"], x["id"]) for x in shops]
         self.where_drop.selected_value = c["where"] if c and c["where"] in [x["id"] for x in shops] else ""
         self.perk_box.text = c["perk"] if c else ""
-        n["need"].value = str(c["need"] if c else 5)
+        n["need"].value = str(c["need"] if c else max(2, min(5, len(shops))))
         n["limit"].value = str(c["limit"] if c else 100)
         n["until"].value = c["until"] if c and not c["over"] else ""
         self.stop_button.visible = bool(c and c["on"] and not c["over"])
@@ -196,7 +196,7 @@ class Association(AssociationTemplate):
         if c:
             line = "%s %d of %d perks earned, %d handed over." % ("Running until %s." % fmt.fmt_day(c["until"]) if c["running"] else
                 "It starts when your association is checked." if c["on"] and not c["over"] else "This card has ended.", c["earned"], c["limit"], c["given"])
-            if c["people"] is not None:
+            if c["people"]:
                 line += " %d people are collecting, %d stamps." % (c["people"], c["stamps"] or 0)
         state.text(n["card_line"], line)
         self._draw_dots()

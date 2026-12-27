@@ -123,6 +123,10 @@
     await open('#ask', /Ask the street/);
     await open('#sell', /Put your shop on the map/);
     await open('#council', /Ideas & roadmap/, () => $$('.cn-idea').length > 0);
+    await open('#association', /Bring your whole street together/, () => $$('.ms2-bar').length > 3);
+    await open('#trail/999_999', /This walk isn.t open/);
+    await open('#streets/999_999', /couldn.t find that street/);
+    await open('#join/nothing', /This link has ended/);
     await open('#shop/999_999', /door is closed/, () => /door is closed/.test($('.ms-main').innerText));
     location.hash = '#admin';
     await until(modal, 'admin asks to sign in', 20000);
@@ -164,6 +168,11 @@
     await open(dash + '/plan', /Set it once/, () => $$('.day-row').length === 7);
     await open('#sell/new', /Open another place|What are you/);
     await open('#council', /Suggest an idea/);
+    await open('#association', /Bring your whole street/);
+    button(/Start our street/).click(); await until(() => button(/Make our page/), 'association form');
+    type($$('.ms-main input').find(visible), 'Smoke Street'); button(/Make our page/).click();
+    await until(() => /Your link for shops/.test($('.ms-main').innerText), 'association page', 20000);
+    check('#association (mine)', /No shops yet/);
     await open(dash, /Snap & post/, () => /Snap & post/.test($('.ms-main').innerText));
     await signOut();
 
@@ -173,7 +182,7 @@
       if (!(await authDialog('login', '', 'admin@example.com', adminPw))) throw new Error('admin sign-in failed');
     }
     await open('#admin', /front desk/, () => $$('.anvil-role-ad-tabs button').length >= 5);
-    for (const t of [/All places/, /Reports/, /Council/, /Demo data/, /Approvals/]) {
+    for (const t of [/All places/, /Reports/, /Council/, /Associations/, /Sponsored/, /Demo data/, /Approvals/]) {
       button(t, '.anvil-role-ad-tabs').click();
       await sleep(1500);
       check('#admin tab ' + t.source, /front desk/);

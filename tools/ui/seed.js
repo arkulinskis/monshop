@@ -19,10 +19,25 @@
     await T.out(); await T.up('Ana Neighbour', shopper, pw);
     await call('toggle_bookmark', a.id); await call('ask_shops', 'a small rye loaf, sliced', la, ln, null, null);
     await call('ask_shops', 'a birthday cake for Saturday', la, ln, null, a.id); await call('get_pass', a.id);
+    // round 2: a street (owned by the shopkeeper here) with a walk and a stamp card, a follower, one Sponsored run
+    const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    await call('set_follow', a.id, true); await T.out(); await T.in(keeper, pw);
+    const st = await call('save_street', null, { name: 'Sample Street', city: 'Testville', about: 'A sample street for testing.' }, 'America/Toronto');
+    const code = (await call('get_association', st)).street.code;
+    for (const p of [a, b, c]) await call('join_street', code, p.id);
+    await T.out(); await T.in('admin@example.com', pw);
+    await call('review_street', st, true); await call('admin_lifetime_grant', keeper, 'sample', 'street'); await call('admin_sponsor_switch', true); await T.out(); await T.in(keeper, pw);
+    const walk = (await call('save_trail', st, null, { title: 'Winter lights walk', theme: 'winter', about: 'Three warm stops.', starts: day(-1), ends: day(40), first: '' })).trails[0].id;
+    for (const [p, n] of [[a, 'Hot buns by the door'], [b, 'Lit bikes in the window'], [c, 'Hot chocolate']]) await call('join_trail', walk, p.id, n);
+    await call('set_trail_live', walk, true); await call('set_card', st, 3, 'a free hot chocolate', day(40), 50, '');
+    await call('ask_sponsor', a.id);
+    await T.out(); await T.in('admin@example.com', pw);
+    const runs = (await call('admin_sponsors')).runs; for (const r of runs) if (r.status === 'waiting') await call('review_sponsor', r.id, 'start');
+    await T.out(); await T.in(shopper, pw);
     window.ms.store('loc', la.toFixed(5) + ',' + ln.toFixed(5));
     const who = /asshopper/.test(location.search) ? shopper : keeper;
     if (who === keeper) { await T.out(); await T.in(keeper, pw); }
-    window.SEED = { dash: '#sell/' + a.id, plan: '#sell/' + a.id + '/plan', counter: '#sell/' + a.id + '/counter', settings: '#sell/' + a.id + '/settings', shop: '#shop/' + a.id, keeper: keeper, shopper: shopper, pw: pw, a: a.id, b: b.id, lat: la, lng: ln };
+    window.SEED = { dash: '#sell/' + a.id, assoc: '#association', report: '#association/' + st + '/report', join: '#join/' + code, street: '#streets/' + st, trail: '#trail/' + walk, st: st, walk: walk, plan: '#sell/' + a.id + '/plan', counter: '#sell/' + a.id + '/counter', settings: '#sell/' + a.id + '/settings', shop: '#shop/' + a.id, keeper: keeper, shopper: shopper, pw: pw, a: a.id, b: b.id, lat: la, lng: ln };
     return window.SEED;
   } catch (e) { return { error: String(e && e.message || e) }; }
 })();

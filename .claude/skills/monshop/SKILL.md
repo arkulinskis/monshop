@@ -26,6 +26,13 @@ description: Context, workflow and recipes for MonShop (monshop.ca, folder monsh
   `theme/assets/ms-nd.js`, `#street`), shopkeeper pack $49 once (`Lifetime.py`, `lifetime_config.py`). Rules: demo shops are
   always labelled and never asked; claims always wait for a person; shoppers never pay. `window.msTest`
   (startup.py) exists on localhost only, for `tools/ui/seed.js`.
+- **New Dawn round 2** (2026-12-26): associations + stamp card (`api_streets.py`; pages Association, Report, Join,
+  StreetPage), walks (`api_trails.py`, Trail), follows + daily email (`api_follow.py`), posting link (`quick_post.py`,
+  `/post/<key>`), the Sponsored place (`api_sponsor.py`, off by default), `ends`/`special_day` timers (`ms.tick` in
+  monshop.js hides `[data-ends]`). Rules: `_together()` decides whether a street total may be shown, never send a shop's own
+  number to an association; Sponsored stays outside results and map; a shop joins only by itself. Second product `street`
+  ($149) in `lifetime_config.PRODUCTS`; client calls take `pack="street"`. Css prefix `ms2-` at the end of app.css.
+  Tables: streets, street_shops, street_weeks, street_cards, trails, trail_stops, sponsors.
 
 **Where it lives:**
 - Folder `C:\Users\arkvi\Documents\CLAUDE\monshop-forms\` = the git clone of **github.com/arkulinskis/monshop**, branch

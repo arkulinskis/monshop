@@ -341,7 +341,7 @@ window.ms = (function () {
       if (isNaN(left)) return;
       if (left <= 0) { n.removeAttribute('data-ends'); (n.closest('[data-ends-box]') || n).style.display = 'none'; return; }
       n.querySelectorAll('.ms-left').forEach(function (s) {
-        var t = left < 3600000 ? Math.ceil(left / 60000) + ' min left' : 'until ' + (n.getAttribute('data-at') || '');
+        var t = left < 3600000 ? Math.ceil(left / 60000) + ' min left' : n.getAttribute('data-at') ? 'until ' + n.getAttribute('data-at') : 'Only today';
         if (s.textContent !== t) s.textContent = t;
       });
     });

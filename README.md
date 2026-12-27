@@ -52,6 +52,29 @@ MonShop is a two-sided neighbourhood app built on [Anvil](https://anvil.works).
 - **Shopkeeper pack, $49 once** (`server_code/lifetime_config.py`). Off, so everything is free, until the App Secret
   `stripe_secret_key` is set. Shoppers never pay.
 
+### Added 2026-12-26 (New Dawn, round 2)
+
+- **Merchants' associations** (`#association`). An association sends its shops one link; each shop decides itself on
+  `#join/<code>` and can leave any time. The association sees who is active, today's specials and weekly totals for all
+  shops together. Never one shop's number: a total is left out with fewer than 5 shops, visits from fewer than 3 shopkeepers besides the association itself, or
+  under 5 visits in all. A person at MonShop checks the association before its public page (`#streets/<id>`) opens. The board
+  report (`#association/<id>/report`) prints on one page.
+- **Street stamp card.** Visits counted at different shops of one street fill a card; the association sets the perk, how
+  many there are and the last day. One stamp per shop, only from the shopkeeper's own tap.
+- **Seasonal walks** (`#trail/<id>`). Winter, terrace or food walks past shops that joined, in walking order on the map.
+- **Post without signing in** (`/post/<key>`). A private link for the phone's home screen: photo, price, send. It can only
+  post to that shop's shelf, and the shopkeeper can end it.
+- **Follow a shop.** New posts of followed shops show on Saved. A daily email only if you tick it, with a one-click stop.
+- **Ask from the shop page.** The question and its answer stay on that page.
+- **Until we close, only today.** A special or a post can end when the shop closes, in the shop's own time zone. In the
+  last hour people see the minutes left, and then it is gone everywhere.
+- **Photo age.** Under every photo, counted from its upload. After two weeks it says "ask first".
+- **Window poster in English, French or Latvian.** Its code opens today's shelf without an account, and says so when the
+  shop is closed or nothing was posted for a while.
+- **One Sponsored place** on the Fresh page, off until an admin switches it on. Always labelled, only for a special of an
+  open shop within 3 km. It never touches the order of posts, the search or the map, and the app takes no money for it.
+- **Association pack, $149 once**: weeks before the last one, the board report, the stamp card and more than one walk.
+
 ## Opening it in Anvil
 
 This repo is the Anvil app itself. In the Anvil editor, pull the latest commit from GitHub (or "Clone from GitHub"
@@ -91,6 +114,9 @@ shelves. It ignores accents (`maiznica` finds Maiznīca), tolerates typos (`sour
 | `client_code/Council` | The Shopkeepers' Council |
 | `client_code/Admin` | Auto-approve switches, approval queue, places, reports, Council replies, demo data |
 | `server_code/` | `api_public` (map, feed, geocoding), `api_shopper`, `api_seller`, `api_council`, `api_admin`, `seed` |
+| `client_code/Pages/Association`, `Report`, `Join`, `StreetPage`, `Trail` | Merchants' associations, their report, joining, the public street and its walks |
+| `server_code/api_streets.py`, `api_trails.py` | Associations, weekly totals, stamp card; seasonal walks |
+| `server_code/api_follow.py`, `api_sponsor.py`, `quick_post.py` | Followed shops and the daily email; the Sponsored place; the private posting link |
 | `server_code/hours.py` | Opening hours: reads typed and OpenStreetMap hours, the weekly table, open right now? |
 | `server_code/api_osm.py` | Not on MonShop yet: ghost places (Overpass, OpenFreeMap tiles), wishes, claims |
 | `server_code/shop_pages.py` | The plain shop pages /s/&lt;id&gt;, their pictures, and /shops |

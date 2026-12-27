@@ -1280,7 +1280,7 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
 @media (max-width: 600px) { .anvil-role-sp-shelf > div { grid-template-columns: 1fr 1fr; gap: 14px 12px; } }
 
 /* ---------------------------------------------------------------- New Dawn 2: streets, walks, follows, timers (ms2-) */
-.ms2-sec { margin: 36px 0 0; padding-top: 26px; border-top: 1px solid var(--line-2); } .ms2-sec > h2 { margin: 0 0 10px; } .ms2-m { margin: 12px 0; }
+.ms2-sec { margin: 44px 0 0; } .ms2-sec > h2 { margin: 0 0 10px; font-size: 28px; } .ms2-sec .anvil-role-ms-btn { margin-top: 0; } .ms2-m { margin: 12px 0; }
 .ms2-strong { font-weight: 700; margin: 0 0 8px; } .ms2-strong:empty { display: none; }
 .ms2-fine { margin: 40px 0 0; max-width: 70ch; }
 .ms2-oldnote { margin: 0 0 12px; font-weight: 600; color: #7A4A00; } .ms2-oldnote:empty { display: none; }
@@ -1290,7 +1290,7 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
 .ms2-num { background: var(--teal-d) !important; color: #fff !important; font-weight: 800; }
 .ms2-pass-st { margin-top: 8px; font-weight: 700; }
 .ms2-on, .anvil-role-ms2-on > button { background: var(--teal-l) !important; border-color: var(--teal-d) !important; }
-.ms2-news { margin: 0 0 28px; } .ms2-news h2 { margin: 0 0 6px; font-size: 24px; }
+.ms2-news { margin: 26px 0 28px; } .ms2-news h2 { margin: 0 0 6px; font-size: 24px; }
 .ms2-mail { margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line-2); } .ms2-mail p { margin: 4px 0 0; }
 
 /* rows: a line under each, no boxes */
@@ -1299,10 +1299,10 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
 .ms2-row-e, .ms2-trail-e { font-size: 26px; flex: none; width: 34px; text-align: center; }
 .ms2-new { display: inline-block; font: 700 13px/1 var(--body); background: var(--teal-l); color: var(--teal-d); border-radius: 6px; padding: 4px 7px; margin-left: 6px; }
 .ms2-act { font-size: 13.5px; font-weight: 700; color: var(--ink-2); margin-left: 6px; } .ms2-act.on { color: var(--teal-d); } .ms2-act.on::before { content: "● "; } .ms2-act::before { content: "○ "; }
-.ms2-in { padding: 14px 0; border-bottom: 1px solid var(--line-2); } .ms2-stops { margin: 6px 0 10px; }
+.anvil-role-ms2-lines .ms2-trail { margin-bottom: 14px; } .ms2-in { padding: 14px 0; border-bottom: 1px solid var(--line-2); } .ms2-stops { margin: 6px 0 10px; }
 .ms2-walkin { margin: 14px 0 4px; background: var(--sun-l); border-radius: 14px; padding: 12px 14px; } .ms2-walkin .row { margin-top: 6px; }
 .ms2-walkin .anvil-role-grow-box, .ms2-ask-row .anvil-role-grow-box { flex: 1 1 200px; min-width: 0; }
-.ms2-card { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; color: var(--ink); text-decoration: none; margin: 10px 0; }
+.ms2-card { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; color: #fff; text-decoration: none; margin: 10px 0; max-width: 560px; box-sizing: border-box; } a.ms2-card:hover { color: #fff; } .ms2-card b { font-size: 19px; }
 
 .ms2-ask { margin: 26px 0 0; } .ms2-ask-h { font-size: 22px; margin: 0 0 8px; } .ms2-ask-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .ms2-spon { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: relative; border: 1.5px dashed #8B84A0; border-radius: 18px; padding: 14px 16px; margin: 0 0 26px; }
@@ -1314,11 +1314,11 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
 .ms2-invite { display: flex; gap: 26px; align-items: center; background: var(--teal-l); border-radius: 22px; padding: 20px 22px; margin: 0 0 18px; } .ms2-invite h2 { margin: 0; font-size: 22px; } .ms2-invite .inv-text { background: #fff; margin: 10px 0 12px; } .ms2-invite .grow { min-width: 0; flex: 1; }
 .ms2-qr:empty { display: none; } .ms2-qr svg { width: 170px; height: 170px; display: block; background: #fff; border-radius: 12px; }
 .ms2-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 26px; margin: 8px 0 12px; } .ms2-nums dt { font-size: 14px; color: var(--ink-2); } .ms2-nums dd { margin: 2px 0 0; font: 700 34px/1.1 var(--head); }
-.ms2-wide { flex: 1 1 220px; min-width: 0; } .ms2-wide input, .ms2-wide select { width: 100%; }
+.ms2-wide { flex: 1 1 220px; min-width: 0; } .ms2-wide input, .ms2-wide select { width: 100%; } .plan-dates .ms2-wide > *, .plan-dates .ms2-wide .anvil-role-ms-input, .plan-dates .ms2-wide .anvil-role-ms-select { flex: 0 0 auto; width: 100%; } .plan-dates .ms2-wide input, .plan-dates .ms2-wide select { min-height: 44px; height: auto; } .inv .ms-chips, .inv .anvil-role-ms-chips { margin-bottom: 14px; }
 .ms2-see { gap: 40px; margin: 22px 0 26px; } .ms2-see h2 { font-size: 22px; margin: 0; }
 
 .ms2-chart { margin: 18px 0 8px; position: relative; } .ms2-bars { display: flex; align-items: flex-end; gap: 2px; height: 190px; border-bottom: 1px solid #A9A3B8; margin-bottom: 26px; }
-.ms2-bar { flex: 1 1 0; max-width: 64px; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; outline-offset: 2px; }
+.ms2-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; outline-offset: 2px; }
 .ms2-bar i { display: block; width: min(24px, 82%); background: var(--teal-d); border-radius: 4px 4px 0 0; } .ms2-bar i.none { background: none; border-top: 2px dotted #857E99; border-radius: 0; }
 .ms2-bar b { font-size: 14px; margin-bottom: 4px; } .ms2-bar > span { position: absolute; top: calc(100% + 5px); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
 .ms2-bar:hover i, .ms2-bar:focus-visible i { background: var(--ink); } .ms2-bar:hover i.none { background: none; }

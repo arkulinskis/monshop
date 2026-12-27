@@ -417,6 +417,13 @@ T.visits.add_row(place=row(2), user=ben, day="w9", counted=mid_week, created=mid
 assert call("get_association", sid)["weeks"][-1]["counted"] == 5
 T.visits.add_row(place=row(3), user=ben, day="w9", counted=mid_week, created=mid_week)
 assert call("get_association", sid)["weeks"][-1]["counted"] == 5, "a written week stays as it is: no before/after to compare"
+runs = row(2)["owner"]  # the association runs one of the shops itself: it could take its own number off the total
+row(2)["owner"] = S["owner"]
+got = {shops[i]: 2 for i in (0, 1, 2)}
+rows6 = [row(i) for i in range(6)]
+assert api_streets._together(S, got, rows6) is None and api_streets._together(S, dict(got, **{shops[3]: 1}), rows6) == 7
+row(2)["owner"] = runs
+assert api_streets._together(S, got, rows6) == 6
 raw = json.dumps(call("get_association", sid), default=str)
 assert not [m for m in owners + [ana, ben] if m["email"] in raw] and '"views"' not in raw and '"passes' not in raw
 as_user(owners[1])

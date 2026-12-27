@@ -29,7 +29,7 @@
               <div class="ans" anvil:name="ans_box" role="status"><span class="ans-s" anvil:dom-node="ans_said"></span><div class="grow"><div anvil:dom-node="ans_q"></div><div class="small muted" anvil:dom-node="ans_note"></div></div></div>
               <a class="small" anvil:name="ask_street"><span anvil:dom-node="ask_street_t"></span></a>
             </section>
-            <anvil-component type="RepeatingPanel" name="street_panel" prop:item_template="MonShop.Items.StreetLine"></anvil-component>
+            <anvil-component type="RepeatingPanel" name="street_panel" prop:item_template="MonShop.Items.StreetLine" prop:role='["ms2-lines"]'></anvil-component>
             <div class="ms-section-title first"><h2>On the shelf</h2><span class="muted small" anvil:dom-node="shelf_count"></span></div>
             <anvil-component type="RepeatingPanel" name="shelf_panel" prop:item_template="MonShop.Items.ShelfTile" prop:role='["sp-shelf"]'></anvil-component>
             <div class="ms-empty" anvil:name="shelf_empty"><span class="big" aria-hidden="true">📸</span><h2>Nothing posted yet</h2>

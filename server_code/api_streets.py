@@ -337,11 +337,13 @@ def _write_weeks(street_id):
   s["weeks_to"] = (this - timedelta(days=7)).isoformat()
 
 
-def _together(per_shop, n_shops):
-  """The total of all shops, or None when it could give one shop away."""
-  givers = [n for n in per_shop.values() if n]
-  total = int(sum(givers))
-  return total if n_shops >= MIN_SHOPS and len(givers) >= MIN_GIVERS and total >= MIN_TOTAL else None
+def _together(s, per_shop, rows):
+  """The total of all shops, or None when it could give one shop away. Whoever runs the association may have shops in it
+  and knows their numbers, so what is left without them must still come from MIN_GIVERS different shopkeepers."""
+  others = {rid(p): ("shop", rid(p)) if p["owner"] is None else ("user", p["owner"].get_id()) for p in rows if p["owner"] != s["owner"] or p["owner"] is None}
+  givers = {others[pid] for pid, n in per_shop.items() if n and pid in others}
+  total = int(sum(per_shop.values()))
+  return total if len(rows) >= MIN_SHOPS and len(givers) >= MIN_GIVERS and total >= MIN_TOTAL else None
 
 
 def _week(s, monday):
@@ -362,7 +364,7 @@ def _week(s, monday):
       specials.append((-int(col(it, "taps", 0)), {"pid": pid, "shop": it["place"]["name"], "emoji": it["place"]["emoji"] or "",
                                                  "title": it["title"] or "A special"}))
   specials.sort(key=lambda t: (t[0], t[1]["shop"], t[1]["title"]))
-  out.update(active=len(posts), posts=sum(posts.values()), counted=_together(visits, len(rows)), pages=_together(pages, len(rows)),
+  out.update(active=len(posts), posts=sum(posts.values()), counted=_together(s, visits, rows), pages=_together(s, pages, rows),
              top=[x for _, x in specials[:5]])
   return out
 
