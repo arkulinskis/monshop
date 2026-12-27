@@ -18,10 +18,10 @@ import anvil.email
 import anvil.server
 import anvil.tables as tables
 import anvil.tables.query as q
-from anvil.tables import app_tables
+from anvil.tables import app_tables, TransactionConflict
 
 from . import hours as hours_mod
-from .common import current_user, owned_place, rid, by_id, clean, now, aware, col, set_col, places_near, word_list
+from .common import public_name, current_user, owned_place, rid, by_id, clean, now, aware, col, set_col, places_near, word_list
 
 ASK_RADIUS_KM = 3.0
 MAX_SHOPS = 12
@@ -169,6 +169,19 @@ def my_asks():
   return out
 
 
+def last_here(u, p):
+  """This person's latest open question to this one shop, for the shop page: {id, text, status, note, until, held}."""
+  if u is None or not can_be_asked(p):
+    return None
+  since = now() - timedelta(days=KEEP_DAYS)
+  for a in app_tables.asks.search(tables.order_by("created", ascending=False), user=u, direct=True, closed=None,
+                                  created=q.greater_than(since)):
+    for r in app_tables.ask_replies.search(ask=a, place=p):
+      return {"id": rid(a), "text": a["text"], "status": r["status"], "note": r["note"] or "", "until": r["until"] or "",
+              "held": _held(r), "created": a["created"], "old": aware(a["created"]) < now() - timedelta(hours=WAIT_HOURS)}
+  return None
+
+
 def _own_ask(ask_id):
   u = current_user()
   a = by_id(app_tables.asks, ask_id)
@@ -210,7 +223,7 @@ def inbox(p):
     if r["status"] == "waiting":
       waiting.append(d)
     elif _held(r):
-      d["who"] = ((a["user"]["display_name"] if a["user"] else "") or "a neighbour").split(" ")[0]
+      d["who"] = public_name(a["user"], "").split(" ")[0] or "a neighbour"
       held.append(d)
   return {"waiting": waiting[:20], "held": held}
 
@@ -275,6 +288,8 @@ def badges(u, places):
     for a in app_tables.asks.search(user=u, created=q.greater_than(since)):
       news += sum(1 for r in app_tables.ask_replies.search(ask=a, seen=False) if r["status"] in ("yes", "hold"))
     return waiting, news
+  except TransactionConflict:
+    raise
   except Exception as e:  # the asks tables wait for the Schema Mismatch accept
     print("ask badges:", e)
     return 0, 0

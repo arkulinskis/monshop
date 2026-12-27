@@ -11,7 +11,7 @@ import anvil.tables.query as q
 from anvil.tables import app_tables
 
 from .common import (current_user, rid, by_id, clean, to_float, now, aware, places_near, place_dict, item_dict,
-                     shelf_sort_key, active_items, initials, MEMBER_DISCOUNT)
+                     shelf_sort_key, active_items, is_live, col, initials, MEMBER_DISCOUNT)
 from . import seed
 
 USER_AGENT = "MonShop/1.0 (anvil.works neighbourhood shops app)"
@@ -27,11 +27,11 @@ def get_me():
   places = [{"id": rid(p), "name": p["name"], "status": p["status"], "kind": p["kind"], "emoji": p["emoji"]}
             for p in app_tables.places.search(tables.order_by("created"), owner=u)]
   saved = len(app_tables.bookmarks.search(user=u))
-  from . import api_asks
+  from . import api_asks, api_follow, api_streets
   waiting, news = api_asks.badges(u, list(app_tables.places.search(owner=u)))
   return {"id": rid(u), "name": u["display_name"], "email": u["email"], "is_admin": bool(u["is_admin"]),
           "initials": initials(u["display_name"]), "places": places, "saved": saved,
-          "asks_waiting": waiting, "asks_new": news}
+          "asks_waiting": waiting, "asks_new": news, "follow_new": api_follow.count_new(u), "streets": api_streets.mine(u)}
 
 
 @anvil.server.callable(require_user=True)
@@ -57,6 +57,8 @@ def get_map_data(lat, lng, radius_km=4, tz=None):
   items_by = {}
   if rows:
     for it in app_tables.items.search(active=True, place=q.any_of(*rows)):
+      if not is_live(it):
+        continue
       items_by.setdefault(rid(it["place"]), []).append(it)
   fresh_after = now() - timedelta(days=3)
   out = []
@@ -74,7 +76,8 @@ def get_map_data(lat, lng, radius_km=4, tz=None):
     pd["thumbs"] = [{"thumb": it["thumb"] or it["photo"], "emoji": it["emoji"] or "", "color": it["color"] or "g3"}
                     for it in its[:3]]
     out.append(pd)
-  return {"places": out, "radius": radius_km,
+  from . import api_trails
+  return {"places": out, "radius": radius_km, "trails": api_trails.near(rows),
           "anywhere": len(app_tables.places.search(status="approved")) if not out else None}
 
 
@@ -92,6 +95,8 @@ def get_fresh(lat, lng, radius_km=15, kind=None, specials=False):
     search["is_special"] = True
   out = []
   for it in app_tables.items.search(tables.order_by("created", ascending=False), **search):
+    if not is_live(it):
+      continue
     d = item_dict(it, with_place=it["place"])
     d["place"]["dist"] = round(dist.get(rid(it["place"]), 0), 2)
     out.append(d)
@@ -101,6 +106,13 @@ def get_fresh(lat, lng, radius_km=15, kind=None, specials=False):
 
 
 # ---------------------------------------------------------------- one place
+
+@tables.in_transaction
+def _viewed(place_id):
+  p = by_id(app_tables.places, place_id)
+  if p is not None:
+    p["views"] = (p["views"] or 0) + 1
+
 
 @anvil.server.callable
 def get_place(place_id, tz=None):
@@ -113,12 +125,14 @@ def get_place(place_id, tz=None):
   if p["status"] != "approved" and not (is_owner or is_admin):
     raise anvil.server.PermissionDenied("This place isn't on MonShop yet.")
   if not is_owner:
-    p["views"] = (p["views"] or 0) + 1
+    _viewed(rid(p))
   bm = list(app_tables.bookmarks.search(user=u, place=p)) if u is not None else []
+  from . import api_asks, api_streets
   from .api_counter import card_of, reward_of
   return {"place": place_dict(p, tz=tz), "items": [item_dict(it) for it in active_items(p)],
           "saved": len(bm) > 0, "is_owner": is_owner, "is_admin": is_admin, "discount": MEMBER_DISCOUNT,
-          "card": card_of(p, bm[0]) if bm else None, "reward": reward_of(p)}
+          "card": card_of(p, bm[0]) if bm else None, "reward": reward_of(p),
+          "follow": bool(bm and col(bm[0], "follow", False)), "streets": api_streets.around(p), "ask": api_asks.last_here(u, p)}
 
 
 # ---------------------------------------------------------------- address lookup (OpenStreetMap Nominatim)

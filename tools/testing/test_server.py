@@ -315,6 +315,373 @@ as_user(ben)
 assert call("get_dashboard", bike)["items"][0]["taps"] == 1
 call("close_place", bike)
 
+
+# ================================================================================== New Dawn round 2
+import base64  # noqa: E402
+import json  # noqa: E402
+
+api_streets, api_trails, api_follow, quick, pages, seed, common = (M[k] for k in (
+    "api_streets", "api_trails", "api_follow", "quick_post", "shop_pages", "seed", "common"))
+utc = dt.timezone.utc
+JPG = base64.b64encode(b"\xff\xd8\xff" + b"0" * 50).decode()
+
+
+def body_of(resp):
+    m = resp.body
+    return (m if isinstance(m, str) else m.get_bytes().decode()), resp
+
+
+def get_page(path, headers=None, **kw):
+    anvil.server.request.headers = headers if headers is not None else {"user-agent": "Mozilla/5.0 (iPhone)"}
+    return body_of(anvil.server.ENDPOINTS[path](**kw))
+
+
+# ---- closing time: the shop's own zone, clock changes, bars after midnight, days off
+P = lambda **k: dict({"hours_week": {}, "hours": "", "hours_today": None, "closures": None, "tz": "America/Toronto", "is_demo": False}, **k)  # noqa: E731
+shop9 = P(hours="Every day 9:00-18:00")
+assert hours.closing(shop9, now_utc=dt.datetime(2026, 12, 26, 20, tzinfo=utc)) == ("2026-12-26", dt.datetime(2026, 12, 26, 23, tzinfo=utc))
+assert hours.closing(shop9, now_utc=dt.datetime(2026, 7, 1, 20, tzinfo=utc)) == ("2026-07-01", dt.datetime(2026, 7, 1, 22, tzinfo=utc)), "summer time"
+assert hours.closing(shop9, now_utc=dt.datetime(2026, 11, 1, 5, tzinfo=utc))[1] == dt.datetime(2026, 11, 1, 23, tzinfo=utc), "the night the clocks go back"
+assert hours.closing(shop9, now_utc=dt.datetime(2026, 12, 26, 23, 30, tzinfo=utc)) == ("2026-12-26", None), "after closing"
+bar = P(hours="Every day 17:00-01:00")
+assert hours.closing(bar, now_utc=dt.datetime(2026, 12, 27, 5, 30, tzinfo=utc)) == ("2026-12-26", dt.datetime(2026, 12, 27, 6, tzinfo=utc)), "00:30 is still Saturday's shift"
+assert hours.closing(P(hours="Every day 9:00-18:00", hours_today={"day": "2026-12-26", "mode": "until", "close": "15:00"}),
+                     now_utc=dt.datetime(2026, 12, 26, 18, tzinfo=utc))[1] == dt.datetime(2026, 12, 26, 20, tzinfo=utc)
+assert hours.closing(P(hours="Every day 9:00-18:00", closures=[{"from": "2026-12-24", "to": "2027-01-02"}]),
+                     now_utc=dt.datetime(2026, 12, 26, 18, tzinfo=utc))[1] is None
+
+# ---- a street of shops, each with its own owner
+owners = [person("shop%d@example.com" % i, "Owner %d" % i) for i in range(7)]
+shops = []
+for i, o in enumerate(owners):
+    as_user(o)
+    shops.append(call("create_place", {"kind": "shop", "category": ["books", "bakery", "flowers", "toys", "deli", "records", "pets"][i],
+                                       "name": ["Alma", "Brioche", "Clover", "Dodo", "Epice", "Fuzz", "Gibier"][i], "emoji": "🛍️",
+                                       "address": "Rue %d" % i, "lat": 45.60 + i * 0.001, "lng": -73.60, "hours": "Every day 0:00-24:00",
+                                       "tz": "America/Toronto"})["id"])
+row = lambda i: common.by_id(T.places, shops[i])  # noqa: E731
+chair = person("chair@example.com", "Chair")
+rival = person("rival@example.com", "Rival")
+as_user(chair)
+assert call("get_association") is None
+sid = call("save_street", None, {"name": "Rue Test", "city": "Montreal", "about": "x"}, "America/Toronto")
+a = call("get_association")
+assert a["street"]["status"] == "pending" and a["shops"] == [] and a["weeks"] == []
+code = a["street"]["code"]
+as_user(None)
+info = call("join_info", code)
+assert info["name"] == "Rue Test" and info["mine"] == [] and not info["checked"]
+assert denied("join_info", "nope") and denied("get_street", sid) and denied("get_association", sid)
+as_user(rival)
+rid2 = call("save_street", None, {"name": "Rue Rival"}, "Europe/Riga")
+for fn, *args in (("get_association", sid), ("save_street", sid, {"name": "Mine now"}), ("new_join_code", sid), ("remove_shop", sid, shops[0]),
+                  ("close_street", sid), ("set_card", sid, 2, "Coffee", "2027-01-01", 5), ("stop_card", sid),
+                  ("save_trail", sid, None, {"title": "abc"})):
+    assert denied(fn, *args), "%s: another association" % fn
+assert denied("join_street", code, shops[0]), "nobody adds somebody else's shop"
+as_user(chair)
+assert denied("join_street", code, shops[0]), "the association can't add a shop itself"
+for i, o in enumerate(owners[:6]):
+    as_user(o)
+    assert call("join_street", code, shops[i])["mine"][0]["in"] is True
+    call("join_street", code, shops[i])
+assert len(T.street_shops.search(left=None, street=common.by_id(T.streets, sid))) == 6, "joining twice is once"
+as_user(admin)
+assert [x["name"] for x in call("admin_streets")][0:2] and denied is not None
+call("review_street", sid, True)
+as_user(rival)
+assert denied("admin_streets") and denied("review_street", rid2, True)
+
+# ---- finished weeks: totals only, nothing that gives one shop away
+S = common.by_id(T.streets, sid)
+z = hours.zone("America/Toronto")
+monday = api_streets._monday(api_streets.today_of(S)) - dt.timedelta(days=7)
+mid_week = dt.datetime(monday.year, monday.month, monday.day, 12, tzinfo=z) + dt.timedelta(days=2)
+S["created"] = mid_week - dt.timedelta(days=9)
+for m in T.street_shops.search(street=S):
+    m["joined"] = mid_week - dt.timedelta(days=10)
+for i, n in ((0, 3), (1, 1)):  # only two shops counted visits
+    for k in range(n):
+        T.visits.add_row(place=row(i), user=ana, day="w%d" % k, counted=mid_week, created=mid_week)
+bun = T.items.add_row(place=row(1), title="Last buns", active=False, is_special=True, created=mid_week, taps=9)
+T.items.add_row(place=row(2), title="Quiet one", active=False, is_special=True, created=mid_week, taps=2)
+T.page_hits.add_row(place=row(0), day=mid_week.date().isoformat(), src="qr", n=4)
+as_user(chair)
+w = call("get_association", sid)["weeks"][-1]
+assert w["counted"] is None and w["pages"] is None, "two shops' visits would give a neighbour away: %r" % w
+assert [t["title"] for t in w["top"]] == ["Last buns"] and "taps" not in w["top"][0], "names, no numbers"
+assert len(T.street_weeks.search(street=S)) == 2, "each finished week once"
+T.street_weeks.delete_all_rows()
+S["weeks_to"] = None
+T.visits.add_row(place=row(2), user=ben, day="w9", counted=mid_week, created=mid_week)
+assert call("get_association", sid)["weeks"][-1]["counted"] == 5
+T.visits.add_row(place=row(3), user=ben, day="w9", counted=mid_week, created=mid_week)
+assert call("get_association", sid)["weeks"][-1]["counted"] == 5, "a written week stays as it is: no before/after to compare"
+raw = json.dumps(call("get_association", sid), default=str)
+assert not [m for m in owners + [ana, ben] if m["email"] in raw] and '"views"' not in raw and '"passes' not in raw
+as_user(owners[1])
+call("leave_street", sid, shops[1])
+as_user(chair)
+a = call("get_association", sid)
+assert a["weeks"][-1]["top"] == [] and len(a["shops"]) == 5, "a shop that leaves takes its name along"
+Lifetime.unlocked = lambda user=None, s=None, was_free=False, product="": False
+free = call("get_association", sid)
+assert free["pack"] is False and len(free["weeks"]) == 1 and free["weeks_kept"] == 2
+assert denied("set_card", sid, 3, "Free coffee", "2030-01-01", 5), "the card needs the pack, on the server"
+Lifetime.unlocked = real
+
+# ---- the street stamp card
+assert "Only 5" in refused("set_card", sid, 6, "Free coffee", (now + dt.timedelta(days=30)).date().isoformat(), 5)
+until = (now + dt.timedelta(days=30)).date().isoformat()
+call("set_card", sid, 3, "Free coffee", until, 1, "")
+
+
+def visit(i, who):
+    """Pass open on the phone, counted by the shopkeeper: the only way to a stamp."""
+    as_user(who)
+    if not call("get_place", shops[i])["saved"]:
+        call("toggle_bookmark", shops[i])
+    pas = call("get_pass", shops[i])
+    as_user(owners[i])
+    m = [x for x in call("get_counter", shops[i])["passes"] if x["code"] == pas["code"]][0]["id"]
+    return call("count_visit", shops[i], m, pas["code"])["result"], m, pas["code"]
+
+
+r, m0, c0 = visit(0, ana)
+assert r["street"][0]["n"] == 1 and not r["street"][0]["full"]
+r, _, _ = visit(0, ana)
+assert r["already"] and not r["street"], "the same shop again is no second stamp"
+as_user(chair)
+assert call("get_association", sid)["card"]["people"] is None, "one person collecting isn't shown as a number"
+assert "Keep the promise" in refused("set_card", sid, 3, "Nothing", until, 1, "")
+assert "easier" in refused("set_card", sid, 5, "Free coffee", until, 1, "")
+visit(2, ana)
+r, m3, c3 = visit(3, ana)
+assert r["street"][0]["full"] and r["street"][0]["perk"] == "Free coffee"
+for i in (0, 2, 3):
+    r, _, _ = visit(i, ben)
+assert not r["street"][0]["full"], "the limit holds: one perk, already earned"
+as_user(ana)
+cards = call("get_saved")["cards"]
+assert cards[0]["full"] and cards[0]["perk"] == "Free coffee"
+card_id = common.rid(next(iter(T.street_cards.search(user=ana))))
+assert denied("give_street_perk", shops[3], m3, c3, card_id), "a shopper can't tick it off"
+as_user(owners[3])
+due = [x for x in call("get_counter", shops[3])["passes"] if x["id"] == m3][0]["perks"]
+assert [d["id"] for d in due] == [card_id]
+assert call("give_street_perk", shops[3], m3, c3, card_id)
+assert "already" in refused("give_street_perk", shops[3], m3, c3, card_id)
+as_user(ana)
+assert call("get_saved")["cards"] == []
+as_user(None)
+st = call("get_street", sid)
+assert st["card"]["left"] == 0 and st["me"]["stamps"] == [] and "ana" not in json.dumps(st, default=str).lower()
+
+# ---- walks
+as_user(chair)
+days = {"starts": api_streets.today_of(S).isoformat(), "ends": until}
+tr = call("save_trail", sid, None, dict(days, title="Winter market", theme="winter", first=shops[4]))["trails"][0]["id"]
+assert "at least 3" in refused("set_trail_live", tr, True)
+assert denied("join_trail", tr, shops[0]), "the association can't put a shop on the walk"
+as_user(owners[6])
+assert denied("join_trail", tr, shops[6]), "only member shops"
+for i in (0, 3, 4, 2):
+    as_user(owners[i])
+    s_ = call("join_trail", tr, shops[i], "Hello %d" % i)
+    assert s_[0]["walks"][0]["joined"]
+as_user(None)
+assert denied("get_trail", tr), "not live yet"
+as_user(chair)
+call("set_trail_live", tr, True)
+as_user(None)
+t_ = call("get_trail", tr)
+assert [x["name"] for x in t_["places"]] == ["Epice", "Dodo", "Clover", "Alma"] and t_["state"] == "on" and t_["km"] > 0.3
+assert t_["places"][0]["open_state"]["open"] is True and t_["places"][0]["note"] == "Hello 4"
+assert [x["title"] for x in call("get_map_data", 45.602, -73.6, 3)["trails"]] == ["Winter market"]
+Lifetime.unlocked = lambda user=None, s=None, was_free=False, product="": False
+as_user(chair)
+assert denied("save_trail", sid, None, dict(days, title="A second one")), "one at a time without the pack"
+Lifetime.unlocked = real
+as_user(rival)
+assert denied("set_trail_live", tr, False) and denied("delete_trail", tr)
+as_user(owners[0])
+assert call("leave_trail", tr, shops[0])[0]["walks"][0]["joined"] is False
+as_user(None)
+assert len(call("get_trail", tr)["places"]) == 3
+
+# ---- follow a shop, notes and the one email a day
+as_user(ana)
+f = call("set_follow", shops[0], True)
+assert f["follow"] and denied is not None
+call("set_follow", shops[2], True)
+assert call("get_saved")["mail"]["on"] is False, "no email unless they ask for it"
+for b in T.bookmarks.search(user=ana):
+    if b["follow"]:
+        b["follow_since"] = now - dt.timedelta(days=1)
+anvil.email.OUTBOX.clear()
+as_user(owners[0])
+call("add_item", shops[0], None, None, {"title": "Paper stars"})
+assert not anvil.email.OUTBOX and call("get_dashboard", shops[0])["followers"] == 1
+as_user(ana)
+assert call("get_me")["follow_new"] == 1
+nn = call("get_saved")["news"]
+assert nn[0]["titles"] == ["Paper stars"] and nn[0]["new"] and call("get_me")["follow_new"] == 0
+assert "Paper stars" in call("follow_preview")["text"]
+assert call("set_follow_mail", True)["on"] is True
+as_user(owners[2])
+call("add_item", shops[2], None, None, {"title": "Holly"})
+as_user(owners[0])
+call("add_item", shops[0], None, None, {"title": "More stars"})
+assert [m["to"] for m in anvil.email.OUTBOX] == ["ana@example.com"], "one email a day, also with two shops"
+mail = anvil.email.OUTBOX[0]
+assert "Holly" in mail["text"] and "Paper stars" in mail["text"] and "Arkvital" in mail["text"]
+key = mail["text"].split("/stop/")[1].split()[0]
+as_user(None)
+get_page("/stop/:key", {"user-agent": "Slackbot"}, key=key)
+assert ana["follow_mail"] is True, "a robot opening the link changes nothing"
+assert "No more emails" in get_page("/stop/:key", key=key)[0] and ana["follow_mail"] is False
+assert get_page("/stop/:key", key="x" * 24)[1].status == 404
+assert denied("set_follow", shops[0], True) and denied("set_follow_mail", True)
+
+# ---- "until we close" and "only today": gone by themselves everywhere
+as_user(owners[0])
+sp = call("set_special", shops[0], "Last loaves", None, True)
+assert sp["special"] == "Last loaves" and sp["special_until"] > now
+it = call("add_item", shops[0], None, None, {"title": "Tonight only", "tonight": True})["item"]
+assert it["only_today"] and not it["ended"]
+html0 = get_page("/s/:place_id", place_id=shops[0])
+assert "Last loaves" in html0[0] and "Tonight only" in html0[0] and "data-until" in html0[0]
+call("set_today", shops[0], "closed", None, None)
+as_user(None)
+gone = call("get_place", shops[0])
+assert gone["place"]["special"] == "" and "Tonight only" not in [x["title"] for x in gone["items"]]
+h1 = get_page("/s/:place_id", place_id=shops[0])[0]
+assert "Last loaves" not in h1 and "Tonight only" not in h1 and "closed right now" in h1
+assert "Tonight only" not in json.dumps(call("get_map_data", 45.602, -73.6, 3), default=str)
+as_user(owners[0])
+assert "closed for the rest" in refused("set_special", shops[0], "Too late", None, True)
+assert [x for x in call("get_dashboard", shops[0])["items"] if x["title"] == "Tonight only"][0]["ended"], "the owner still sees it"
+call("set_today", shops[0], "normal")
+
+# ---- the window code: three languages, old photos say so, a stable address
+anvil.server.request.query_params = {"src": "qr", "l": "fr"}
+fr = get_page("/s/:place_id", place_id=shops[0])[0]
+assert 'lang="fr"' in fr and "En rayon" in fr and "Ouvert" in fr
+anvil.server.request.query_params = {"l": "xx"}
+assert 'lang="en"' in get_page("/s/:place_id", place_id=shops[0])[0]
+anvil.server.request.query_params = {}
+for x in T.items.search(place=row(0)):
+    x["created"] = now - dt.timedelta(days=40)
+assert "40 days old" in get_page("/s/:place_id", place_id=shops[0])[0]
+assert get_page("/s/:place_id", place_id="9_9")[1].status == 404
+
+# ---- the private posting link
+
+
+def post(**kw):
+    anvil.server.request.body = json.dumps(kw).encode()
+    r_ = anvil.server.ENDPOINTS["/quickpost"]()
+    return r_.status, json.loads(r_.body)
+
+
+as_user(ana)
+assert denied("make_post_link", shops[2])
+as_user(owners[2])
+link = call("make_post_link", shops[2])
+key = link["url"].split("/post/")[1]
+assert link["place"]["post_link"] and row(2)["post_key"] != key and key not in json.dumps(call("get_dashboard", shops[2]), default=str)
+as_user(None)
+assert "post_link" not in call("get_place", shops[2])["place"]
+page_ = get_page("/post/:key", {"accept-language": "fr-CA,fr;q=0.9"}, key=key)
+assert "Prendre une photo" in page_[0] and page_[1].headers["Cache-Control"] == "no-store"
+assert post(key=key, photo=JPG, thumb=JPG, title="Dahlias", price="4.5", tonight=True)[1]["live"] is True
+new_ = [x for x in call("get_place", shops[2])["items"] if x["title"] == "Dahlias"][0]
+assert new_["price"] == 4.5 and new_["has_photo"] and new_["only_today"]
+assert post(key=key, title="No photo")[0] == 400 and post(key=key, photo=base64.b64encode(b"<svg>").decode())[0] == 400
+assert post(key="A" * 32, photo=JPG)[0] == 410
+other_ = [x for x in T.items.search(place=row(0))][0]
+assert post(key=key, undo=common.rid(other_))[0] == 409, "the link can't touch another shop's post"
+hand = [x for x in T.items.search(place=row(2)) if x["title"] == "Holly"][0]
+assert post(key=key, undo=common.rid(hand))[0] == 409, "nor what wasn't posted with the link"
+assert post(key=key, undo=new_["id"])[1]["ok"]
+as_user(owners[2])
+again = call("make_post_link", shops[2])["url"].split("/post/")[1]
+assert post(key=key, photo=JPG)[0] == 410, "a new link ends the old one"
+call("end_post_link", shops[2])
+assert post(key=again, photo=JPG)[0] == 410 and get_page("/post/:key", key=again)[1].status == 410
+
+# ---- the Sponsored place
+as_user(owners[2])
+assert call("get_dashboard", shops[2])["sponsor"] is None and "closed" in refused("ask_sponsor", shops[2])
+as_user(ana)
+assert call("get_sponsored", 45.602, -73.6) is None and denied("admin_sponsor_switch", True)
+as_user(admin)
+call("admin_sponsor_switch", True)
+as_user(owners[2])
+assert "special" in refused("ask_sponsor", shops[2])
+call("set_special", shops[2], "Two bunches for one", None, True)
+run = call("ask_sponsor", shops[2])["runs"][0]
+assert run["status"] == "waiting" and "already" in refused("ask_sponsor", shops[2])
+assert denied("review_sponsor", run["id"], "start")
+order = [x["id"] for x in call("get_map_data", 45.602, -73.6, 3)["places"]]
+as_user(None)
+assert call("get_sponsored", 45.602, -73.6) is None, "nothing shows before a person said yes"
+as_user(admin)
+call("review_sponsor", run["id"], "start")
+as_user(None)
+anvil.server.session.use("visitor-1")
+got = call("get_sponsored", 45.602, -73.6)
+assert got["place"]["id"] == shops[2] and got["place"]["special"] == "Two bunches for one"
+call("get_sponsored", 45.602, -73.6)
+call("open_sponsored", got["run"])
+call("open_sponsored", got["run"])
+assert call("get_sponsored", 56.94, 24.1) is None, "only nearby"
+assert [x["id"] for x in call("get_map_data", 45.602, -73.6, 3)["places"]] == order, "the order never changes"
+as_user(owners[2])
+call("get_sponsored", 45.602, -73.6)
+res = call("get_dashboard", shops[2])["sponsor"]["runs"][0]
+assert (res["shown"], res["opened"]) == (1, 1), "once per visit, and never the shop itself"
+call("set_today", shops[2], "closed", None, None)
+as_user(None)
+assert call("get_sponsored", 45.602, -73.6) is None, "a closed shop isn't shown"
+as_user(ana)
+assert denied("stop_sponsor", run["id"])
+
+# ---- the association pack is its own pack
+import anvil.http  # noqa: E402,F401
+T.lifetime_purchases.add_row(user=chair, email="chair@example.com", status="paid", created=now, updated=now)
+T.lifetime_purchases.add_row(user=rival, email="rival@example.com", status="paid", product="street", created=now, updated=now)
+gate = Lifetime.gate_on
+Lifetime.gate_on = lambda s=None: True
+assert Lifetime.unlocked(chair) and not Lifetime.unlocked(chair, product="street")
+assert Lifetime.unlocked(rival, product="street") and not Lifetime.unlocked(rival)
+as_user(chair)
+assert call("lifetime_status", "street")["price"] == 149 and call("lifetime_status")["price"] == 49
+Lifetime.gate_on = gate
+
+# ---- the demo street, a new link, closing down
+as_user(None)
+call("get_map_data", RIGA[0], RIGA[1], 3)
+demo_tr = call("get_map_data", RIGA[0], RIGA[1], 3)["trails"][0]
+assert demo_tr["is_demo"] and len(call("get_trail", demo_tr["id"])["places"]) == 6
+as_user(admin)
+assert not [x for x in call("admin_streets") if "demo" in x["name"]]
+as_user(chair)
+fresh_code = call("new_join_code", sid)
+assert denied("join_info", code) and call("join_info", fresh_code)["id"] == sid
+as_user(owners[4])
+call("close_place", shops[4])
+assert len(call("get_street", sid)["shops"]) == 4 and not len(T.trail_stops.search(trail=common.by_id(T.trails, tr), note="Hello 4"))
+as_user(chair)
+assert call("close_street", sid) is True and not len(T.street_cards.search())
+as_user(admin)
+call("admin_clear_demo")
+assert not len(T.streets.search(is_demo=True))
+for i, o in enumerate(owners):
+    if i != 4:
+        as_user(o)
+        call("close_place", shops[i])
+
 # ---------------------------------------------------------------------------------- closing a place
 as_user(ben)
 call("close_place", new["id"])

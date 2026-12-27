@@ -20,8 +20,8 @@ import anvil.tables as tables
 import anvil.tables.query as q
 from anvil.tables import app_tables
 
-from . import Lifetime
-from .common import (current_user, owned_place, rid, by_id, clean, now, aware, col, set_col, word_of_day, place_day,
+from . import Lifetime, api_streets
+from .common import (current_user, owned_place, rid, by_id, clean, now, aware, col, set_col, word_of_day, place_day, public_name,
                      MEMBER_DISCOUNT)
 
 LIVE_SECONDS = 45      # a pass that checked in this recently is on the counter
@@ -74,11 +74,12 @@ def get_pass(place_id):
   return {"place": {"id": rid(p), "name": p["name"], "emoji": p["emoji"] or "🛍️", "is_demo": bool(p["is_demo"])},
           "member": u["display_name"] or "MonShop member", "since": since.strftime("%b %Y"),
           "word": word_of_day(p), "discount": MEMBER_DISCOUNT, "code": code, "counted": _counted_today(u, p),
-          "card": card_of(p, b)}
+          "card": card_of(p, b), "street": api_streets.on_pass(u, p)}
 
 
 @tables.in_transaction
 def _open_pass(u, p, code):
+  p = approved_place(rid(p))  # read again in here, so two passes opened at once are both counted
   b = _bookmark(u, p)
   today = place_day(p).isoformat()
   if p["owner"] != u and not len(app_tables.visits.search(user=u, place=p, day=today)):
@@ -99,7 +100,7 @@ def pass_state(place_id, code):
   live = bool(code) and col(b, "pass_code") == code
   if live:
     b["last_pass"] = now()
-  return {"live": live, "counted": _counted_today(u, p), "card": card_of(p, b)}
+  return {"live": live, "counted": _counted_today(u, p), "card": card_of(p, b), "street": api_streets.on_pass(u, p)}
 
 
 # ---------------------------------------------------------------- the shopkeeper's side
@@ -113,11 +114,16 @@ def get_counter(place_id):
     u = b["user"]
     if u is None or u == p["owner"] or not col(b, "pass_code"):
       continue
-    out.append({"id": rid(b), "name": (u["display_name"] or "Member").split(" ")[0], "code": b["pass_code"],
-                "counted": _counted_today(u, p), "card": card_of(p, b)})
+    out.append({"id": rid(b), "name": first_name(u), "code": b["pass_code"],
+                "counted": _counted_today(u, p), "card": card_of(p, b), "perks": api_streets.due_perks(u, p)})
   n = len(app_tables.visits.search(place=p, day=place_day(p).isoformat(), counted=q.not_(None)))
   return {"passes": out, "today": n, "word": word_of_day(p), "name": p["name"], "emoji": p["emoji"] or "🛍️",
           "status": p["status"]}
+
+
+def first_name(u):
+  name = public_name(u, "")
+  return name.split(" ")[0] if name else "A member"
 
 
 def _member_pass(p, member_id, code):
@@ -147,7 +153,7 @@ def _count(place_id, member_id, code):
   u, today = b["user"], place_day(p).isoformat()
   rows = list(app_tables.visits.search(tables.order_by("created"), user=u, place=p, day=today))
   if any(v["counted"] is not None for v in rows):
-    return {"counted": False, "already": True, "earned": ""}
+    return {"counted": False, "already": True, "earned": "", "street": []}
   v = rows[0] if rows else app_tables.visits.add_row(user=u, place=p, day=today, created=now())
   v["counted"] = now()
   r, earned = reward_of(p), ""
@@ -157,7 +163,21 @@ def _count(place_id, member_id, code):
       n, earned = 0, r["text"]
       b["reward_due"] = list(b["reward_due"] or []) + [earned]
     b["stamps"] = n
-  return {"counted": True, "already": False, "earned": earned}
+  return {"counted": True, "already": False, "earned": earned, "street": api_streets.stamp_visit(p, u)}
+
+
+@anvil.server.callable(require_user=True)
+def give_street_perk(place_id, member_id, code, card_id):
+  """Hands over what a full street card earned (api_streets), once, at a shop that may hand it over."""
+  p = owned_place(place_id, allow_admin=False)
+  given = _give_perk(rid(p), member_id, code, card_id)
+  return dict(get_counter(place_id), given=given)
+
+
+@tables.in_transaction
+def _give_perk(place_id, member_id, code, card_id):
+  p = by_id(app_tables.places, place_id)
+  return api_streets.hand_over(p, _member_pass(p, member_id, code)["user"], card_id)
 
 
 @anvil.server.callable(require_user=True)

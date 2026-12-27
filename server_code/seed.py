@@ -6,7 +6,7 @@ from datetime import timedelta
 import anvil.tables as tables
 from anvil.tables import app_tables
 
-from .common import now, get_setting, set_setting, refresh_search_text
+from .common import now, get_setting, set_setting, refresh_search_text, table as table_or_none
 
 # (name, kind, category, emoji, color, address, lat, lng, tagline, about, hours, special, items, status)
 # items: (title, price, unit, emoji, special, note)
@@ -131,7 +131,50 @@ IDEAS = [
 
 
 def ensure_seeded():
-  """Seed the demo street the very first time anyone opens the map."""
+  """Seed the demo street the very first time anyone opens the map, and keep its example walk in season."""
+  _seed_places()
+  until = get_setting("demo_street")
+  if until != "off" and (not until or until < now().date().isoformat()):
+    if table_or_none("trail_stops") is not None:
+      _demo_street()
+
+
+@tables.in_transaction
+def _demo_street():
+  """The labelled example association: six demo shops, a stamp card nobody can collect, and a walk that fits the season."""
+  today = now().date()
+  if (get_setting("demo_street") or "") >= today.isoformat():
+    return  # another visitor was faster
+  ends = (today + timedelta(days=60)).isoformat()
+  set_setting("demo_street", ends)
+  shops = [app_tables.places.get(is_demo=True, name=n) for n in DEMO_WALK]
+  shops = [p for p in shops if p is not None and p["status"] == "approved"]
+  if len(shops) < 5:
+    return
+  s = next(iter(app_tables.streets.search(is_demo=True)), None)
+  if s is None:
+    s = app_tables.streets.add_row(name="Old Riga street (demo)", city="Riga", status="approved", code="", tz="Europe/Riga",
+                                   about="An example of a merchants' association page, with made-up shops.", created=now(),
+                                   is_demo=True, card_stamps=0, card_earned=0)
+    for p in shops:
+      app_tables.street_shops.add_row(street=s, place=p, joined=now(), left=None)
+  s["card"] = {"round": 1, "need": 5, "perk": "a free hot drink", "until": ends, "limit": 100, "where": "", "on": True}
+  winter = today.month in (11, 12, 1, 2)
+  t = next(iter(app_tables.trails.search(street=s)), None) or app_tables.trails.add_row(street=s, status="live", created=now(), is_demo=True)
+  t.update(title="Winter lights walk" if winter else "Terrace and treats walk", theme="winter" if winter else "terrace",
+           about="An example walk through the demo street: six stops, all indoors and warm." if winter else
+           "An example walk through the demo street: six stops for a slow afternoon.", starts=today.isoformat(), ends=ends, first="")
+  if not len(app_tables.trail_stops.search(trail=t)):
+    for p in shops:
+      app_tables.trail_stops.add_row(trail=t, place=p, note=DEMO_WALK[p["name"]], joined=now())
+
+
+DEMO_WALK = {"Maiznīca Garoza": "Warm buns by the oven", "Paper Moon Books": "Sit down and read a while",
+             "Māla Darbnīca": "Watch the wheel turn", "Vinyl Cellar": "Pick the next record", "Kafejnīca Mākonis": "The window seat",
+             "Bārs Ozols": "One for the road, from five"}
+
+
+def _seed_places():
   if get_setting("demo_seeded"):
     if not get_setting("demo_ideas_v2"):
       _update_demo_ideas()
@@ -190,6 +233,11 @@ def seed_demo():
 
 def clear_demo():
   n = 0
+  if table_or_none("streets") is not None:
+    from . import api_streets
+    for s in app_tables.streets.search(is_demo=True):
+      api_streets._erase(s)
+  set_setting("demo_street", "off")
   for p in app_tables.places.search(is_demo=True):
     for it in app_tables.items.search(place=p):
       for r in app_tables.reports.search(item=it):

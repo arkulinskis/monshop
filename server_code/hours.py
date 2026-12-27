@@ -15,7 +15,9 @@ A close time at or before the opening time runs past midnight (17:00-01:00). Tex
 shows it as typed and never a wrong "Open".
 """
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
+
+from anvil.tables import TransactionConflict
 
 try:
   from zoneinfo import ZoneInfo
@@ -422,6 +424,89 @@ def open_state_at(week, today_override, local_now, closures=()):
   return st
 
 
+def closing(p, viewer_tz=None, now_utc=None):
+  """(day, end): the shop's business day right now ("YYYY-MM-DD") and the moment it closes that day, in UTC.
+
+  A bar open 17:00-01:00 is still in Friday at half past midnight. "Closed today" / "Open until 15:00" and planned days
+  off count. Hours we can't read: the shop's midnight. end None = closed for the rest of that day. (None, None) = no
+  time zone. The clock change is handled by building the shop's own wall-clock time first and converting after."""
+  z = zone(place_tz(p, viewer_tz) or "UTC")
+  if z is None:
+    return None, None
+  local = (now_utc or datetime.now(z)).astimezone(z)
+  now_min = local.hour * 60 + local.minute + local.second / 60.0
+  week, ov = week_of(p), _get(p, "hours_today")
+  shut = closures_from_store(_get(p, "closures"))
+
+  def last_close(day):
+    iso = day.isoformat()
+    if any(c["from"] <= iso <= c["to"] for c in shut):
+      return None
+    ends = [c for _, c in (week.get(DAYS[day.weekday()]) or [])] if week else [1440]
+    if isinstance(ov, dict) and ov.get("day") == iso:
+      if ov.get("mode") == "closed":
+        return None
+      close = _parse_hhmm(ov.get("close"))
+      if ov.get("mode") == "until" and close is not None:
+        starts = [o for o, _ in (week.get(DAYS[day.weekday()]) or [])] if week else [0]
+        return close if not starts or close > min(starts) else close + 1440
+    return max(ends) if ends else None
+
+  def utc(day, minutes):
+    wall = datetime(day.year, day.month, day.day) + timedelta(minutes=minutes)
+    return wall.replace(tzinfo=z).astimezone(timezone.utc)
+
+  today, before = local.date(), local.date() - timedelta(days=1)
+  late = last_close(before) if week else None
+  if late is not None and late - 1440 > now_min:
+    return before.isoformat(), utc(before, late)
+  end = last_close(today)
+  return today.isoformat(), utc(today, end) if end is not None and end > now_min else None
+
+
+WORDS = {
+  "fr": {"Open": "Ouvert", "24 hours": "24 h sur 24", "closes": "ferme à", "Closing soon": "Ferme bientôt", "Closed": "Fermé",
+         "Closed today": "Fermé aujourd'hui", "opens": "ouvre", "midnight": "minuit",
+         "days": ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."),
+         "full": ("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"),
+         "months": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc.")},
+  "lv": {"Open": "Atvērts", "24 hours": "visu diennakti", "closes": "līdz", "Closing soon": "Drīz slēgs", "Closed": "Slēgts",
+         "Closed today": "Šodien slēgts", "opens": "atvērs", "midnight": "pusnaktij",
+         "days": ("P", "O", "T", "C", "Pk", "S", "Sv"),
+         "full": ("Pirmdiena", "Otrdiena", "Trešdiena", "Ceturtdiena", "Piektdiena", "Sestdiena", "Svētdiena"),
+         "months": ("janv.", "febr.", "marts", "apr.", "maijs", "jūn.", "jūl.", "aug.", "sept.", "okt.", "nov.", "dec.")},
+}
+
+
+def words_in(text, lang):
+  """"Tue 7:30" / "Mon 5 Jan" / "midnight" with the day and month names of another language."""
+  w = WORDS.get(lang)
+  if not w or not text:
+    return text
+  out = []
+  for part in str(text).split(" "):
+    if part in DAY_SHORT:
+      part = w["days"][DAY_SHORT.index(part)]
+    elif part in MONTHS:
+      part = w["months"][MONTHS.index(part)]
+    out.append(w["midnight"] if part == "midnight" else part)
+  return " ".join(out)
+
+
+def label_in(st, lang):
+  """The open-now line in French or Latvian (the English one is st["label"])."""
+  w = WORDS.get(lang)
+  if not w:
+    return st["label"]
+  if st["open"]:
+    if not st["closes"]:
+      return "%s · %s" % (w["Open"], w["24 hours"])
+    at = words_in(st["closes"], lang)
+    return "%s · %s" % (w["Closing soon"], at) if st["soon"] else "%s · %s %s" % (w["Open"], w["closes"], at)
+  first = w["Closed today"] if st["override"] == "closed" else w["Closed"]
+  return "%s · %s %s" % (first, w["opens"], words_in(st["opens"], lang)) if st["opens"] else first
+
+
 def zone(name):
   if not name or ZoneInfo is None:
     return None
@@ -438,6 +523,8 @@ def valid_tz(name):
 def _get(p, k):
   try:
     return p[k]
+  except TransactionConflict:
+    raise  # inside a transaction: Anvil has to see it and run again
   except Exception:
     return None
 

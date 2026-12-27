@@ -2,14 +2,14 @@
 import hashlib
 import math
 import unicodedata
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import anvil.server
 import anvil.users
 import anvil.tz
 import anvil.tables as tables
 import anvil.tables.query as q
-from anvil.tables import app_tables
+from anvil.tables import app_tables, TransactionConflict
 from . import AdminAccess
 from . import hours as hours_mod
 
@@ -72,6 +72,8 @@ def by_id(table, token):
     if "_" in token:
       return table.get_by_id("[" + token.replace("_", ",") + "]")
     return table.get_by_id(token)
+  except TransactionConflict:
+    raise  # two people saving at once: the transaction has to see this and run again
   except Exception:
     return None
 
@@ -80,6 +82,8 @@ def col(row, name, default=None):
   """A column that may not exist yet in the live database (new columns wait for the Schema Mismatch accept)."""
   try:
     v = row[name]
+  except TransactionConflict:
+    raise
   except Exception:
     return default
   return default if v is None else v
@@ -90,9 +94,16 @@ def set_col(row, name, value):
   try:
     row[name] = value
     return True
+  except TransactionConflict:
+    raise
   except Exception as e:
     print("column %s not written: %s" % (name, e))
     return False
+
+
+def table(name):
+  """A table that may not exist yet in the live database (new tables wait for the Schema Mismatch accept), or None."""
+  return getattr(app_tables, name, None)
 
 
 def clean(s, limit=200):
@@ -113,11 +124,21 @@ def to_float(v):
 
 # ---------------------------------------------------------------- users
 
+def _name_from_email(u):
+  base = (u["email"] or "Friend").split("@")[0]
+  return base.replace(".", " ").replace("_", " ").title()[:40]
+
+
+def public_name(u, nobody="A member"):
+  """The name other people may see: only one the person typed, never one made from their email address."""
+  name = (u["display_name"] or "").strip() if u is not None else ""
+  return name if name and name != _name_from_email(u) else nobody
+
+
 def ensure_defaults(u):
   ch = {}
   if not u["display_name"]:
-    base = (u["email"] or "Friend").split("@")[0]
-    ch["display_name"] = base.replace(".", " ").replace("_", " ").title()[:40]
+    ch["display_name"] = _name_from_email(u)
   admin = AdminAccess.may_promote(u)
   if admin and not u["is_admin"]:
     ch["is_admin"] = True
@@ -236,6 +257,8 @@ def word_of_day(place, day=None):
 # ---------------------------------------------------------------- dicts for the browser
 
 def special_of(p):
+  """{text, until, src} of what is on the board right now, or None. Never something that has ended: "until we close"
+  ends at the shop's own closing time, and a line from the week of specials stops when that day's opening does."""
   text = p["special"] or ""
   until = aware(p["special_until"])
   if text and (until is None or until >= now()):
@@ -248,13 +271,38 @@ def _planned_special(p):
   week = col(p, "week_specials")
   if not isinstance(week, dict):
     return None
-  z = hours_mod.zone(hours_mod.place_tz(p)) or anvil.tz.tzutc()
-  local = now().astimezone(z)
-  text = clean(week.get(hours_mod.DAYS[local.weekday()]), 140)
-  if not text:
+  day, end = hours_mod.closing(p)
+  if end is None:  # closed for the rest of the day: nobody should come for it
     return None
-  end = local.replace(hour=23, minute=59, second=59, microsecond=0)
-  return {"text": text, "until": end.astimezone(anvil.tz.tzutc()), "src": "week"}
+  text = clean(week.get(hours_mod.DAYS[date.fromisoformat(day).weekday()]), 140)
+  return {"text": text, "until": end, "src": "week"} if text else None
+
+
+def ends_at(p, until):
+  """"18:00" in the shop's own time when `until` is less than a day away, else ""."""
+  until = aware(until)
+  if until is None or not now() < until < now() + timedelta(hours=24):
+    return ""
+  z = hours_mod.zone(hours_mod.place_tz(p)) or anvil.tz.tzutc()
+  return until.astimezone(z).strftime("%H:%M")
+
+
+def is_live(it):
+  """On the shelf for shoppers: a post marked "only today" leaves by itself when the shop closes."""
+  ends = aware(col(it, "ends"))
+  return bool(it["active"]) and (ends is None or ends > now())
+
+
+def refresh_tonight(p):
+  """The shop changed today's hours: everything promised "until we close" moves with the new closing time."""
+  day, end = hours_mod.closing(p)
+  if day is None:
+    return
+  if col(p, "special_day") == day and p["special"]:
+    p["special_until"] = end or now()
+  for it in app_tables.items.search(place=p, active=True):
+    if col(it, "ends_day") == day:
+      it["ends"] = end or now()
 
 
 def place_dict(p, dist=None, owner_view=False, tz=None):
@@ -268,6 +316,7 @@ def place_dict(p, dist=None, owner_view=False, tz=None):
     "lat": p["lat"], "lng": p["lng"], "hours": p["hours"] or "", "phone": p["phone"] or "",
     "website": p["website"] or "", "currency": p["currency"] or "€", "cover": p["cover"],
     "color": p["color"] or "g1", "special": sp["text"] if sp else "", "special_until": sp["until"] if sp else None,
+    "special_at": ends_at(p, sp["until"]) if sp else "",
     "bookmarks": p["bookmarks"] or 0, "status": p["status"] or "pending",
     "last_post": p["last_post"], "is_demo": bool(p["is_demo"]),
     "open_state": hours_mod.open_state(p, tz, week=week),
@@ -285,6 +334,7 @@ def place_dict(p, dist=None, owner_view=False, tz=None):
       "hours_saved": hours_mod.week_to_store(hours_mod.week_from_store(col(p, "hours_week"))),
       "hours_today": col(p, "hours_today"), "tz": col(p, "tz", ""), "asks_off": bool(col(p, "asks_off", False)),
       "week_specials": col(p, "week_specials") or {}, "reward": col(p, "reward"),
+      "post_link": {"since": col(p, "post_key_at"), "used": col(p, "post_key_used")} if col(p, "post_key") else None,
     })
   return d
 
@@ -295,6 +345,9 @@ def item_dict(it, with_place=None):
     "note": it["note"] or "", "special": bool(it["is_special"]), "sold_out": bool(it["sold_out"]),
     "pinned": bool(it["pinned"]), "photo": it["photo"], "thumb": it["thumb"] or it["photo"],
     "emoji": it["emoji"] or "", "color": it["color"] or "g3", "created": it["created"], "taps": int(col(it, "taps", 0)),
+    "has_photo": it["photo"] is not None or it["thumb"] is not None, "ends": col(it, "ends"), "ended": not is_live(it),
+    "ends_at": ends_at(with_place if with_place is not None else it["place"], col(it, "ends")) if col(it, "ends") else "",
+    "only_today": bool(col(it, "ends_day")),
   }
   if with_place is not None:
     p = with_place
@@ -304,12 +357,14 @@ def item_dict(it, with_place=None):
 
 
 def shelf_sort_key(it):
+  """The shopkeeper's own pins, then the newest. Nothing else moves a post, and nothing paid ever does."""
   c = aware(it["created"]) or datetime(2000, 1, 1, tzinfo=anvil.tz.tzutc())
-  return (0 if it["pinned"] else 1, 0 if it["is_special"] else 1, -c.timestamp())
+  return (0 if it["pinned"] else 1, -c.timestamp())
 
 
-def active_items(place):
-  rows = list(app_tables.items.search(place=place, active=True))
+def active_items(place, ended=False):
+  """The shelf in order. ended=True (the owner's own view) also gives the "only today" posts that are over."""
+  rows = [it for it in app_tables.items.search(place=place, active=True) if ended or is_live(it)]
   rows.sort(key=shelf_sort_key)
   return rows
 

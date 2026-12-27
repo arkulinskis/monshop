@@ -7,11 +7,11 @@ import anvil.server
 import anvil.email
 import anvil.tables as tables
 import anvil.tables.query as q
-from anvil.tables import app_tables
+from anvil.tables import app_tables, TransactionConflict
 
 from .common import (current_user, owned_place, rid, by_id, clean, to_float, now, aware, place_dict, item_dict,
                      active_items, refresh_search_text, get_setting, word_of_day, col, set_col, KINDS, CURRENCIES, UNITS,
-                     COLORS, MAX_ITEMS, MAX_PLACES_PER_USER, ADMIN_EMAILS,
+                     COLORS, MAX_ITEMS, MAX_PLACES_PER_USER, ADMIN_EMAILS, refresh_tonight, is_live,
                      km_between, places_near, place_day)
 from . import Lifetime
 from . import hours as hours_mod
@@ -105,6 +105,8 @@ def same_place(name, lat, lng, osm_ref=None, but=None):
     try:
       for p in app_tables.places.search(osm_ref=osm_ref):
         found[rid(p)] = p
+    except TransactionConflict:
+      raise  # two people adding the same shop at once: the transaction runs again and finds the other one
     except Exception as e:  # osm_ref waits for the Schema Mismatch accept
       print("same_place:", e)
   for d, p in places_near(lat, lng, 0.5, ("approved", "pending", "suspended")):
@@ -160,6 +162,8 @@ def update_place(place_id, data):
     p.update(**f)
     refresh_search_text(p)
   _write_extra(p, extra)
+  if "week" in extra:
+    refresh_tonight(p)
   if recheck:
     _notify(sorted(ADMIN_EMAILS), "MonShop: please check again: %s" % p["name"],
             "%s was approved, then got a new name or moved: %s. It waits in the approval queue (#admin)."
@@ -222,6 +226,7 @@ def set_hours(place_id, week, tz=None):
     p["hours"] = hours_mod.summary(w)[:200]
   if hours_mod.valid_tz(tz):
     set_col(p, "tz", str(tz))
+  refresh_tonight(p)
   p["updated"] = now()
   return place_dict(p, owner_view=True, tz=tz)
 
@@ -237,6 +242,7 @@ def set_today(place_id, mode, until=None, tz=None):
     set_col(p, "tz", str(tz))
   if mode == "normal":
     set_col(p, "hours_today", None)
+    refresh_tonight(p)
     return place_dict(p, owner_view=True, tz=tz)
   day, zone_name = hours_mod.local_today(p, tz)
   if day is None:
@@ -249,6 +255,7 @@ def set_today(place_id, mode, until=None, tz=None):
     value["close"] = t.zfill(5)
   if not set_col(p, "hours_today", value):
     raise Exception("This can't be saved until MonShop's database is updated. Try again later.")
+  refresh_tonight(p)
   p["updated"] = now()
   return place_dict(p, owner_view=True, tz=tz)
 
@@ -274,6 +281,7 @@ def set_closures(place_id, closures, tz=None):
   out = [c for c in out if date.fromisoformat(c["to"]) >= today]
   if not set_col(p, "closures", out or None):
     raise Exception("This can't be saved until MonShop's database is updated. Try again later.")
+  refresh_tonight(p)
   p["updated"] = now()
   return place_dict(p, owner_view=True, tz=tz)
 
@@ -302,15 +310,31 @@ def set_cover(place_id, media):
 
 
 @anvil.server.callable(require_user=True)
-def set_special(place_id, text, hours=None):
+def set_special(place_id, text, hours=None, tonight=False, tz=None):
+  """tonight=True: until the shop closes today, in the shop's own time; it moves along when today's hours change."""
   p = owned_place(place_id)
   text = clean(text, 140)
+  if hours_mod.valid_tz(tz) and not col(p, "tz"):
+    set_col(p, "tz", str(tz))
   h = to_float(hours)
+  until, day = (now() + timedelta(hours=max(0.25, min(24 * 60, h)))) if (text and h) else None, None
+  if text and tonight:
+    day, until = tonight_end(p)
   p["special"] = text or None
-  p["special_until"] = (now() + timedelta(hours=max(0.25, min(24 * 60, h)))) if (text and h) else None
+  p["special_until"] = until
+  set_col(p, "special_day", day)
   p["updated"] = now()
   refresh_search_text(p)
   return place_dict(p, owner_view=True)
+
+
+def tonight_end(p):
+  """(day, closing time) for "until we close today", or a friendly refusal when the shop is done for the day."""
+  day, end = hours_mod.closing(p)
+  if end is None:
+    raise Exception("You're closed for the rest of today, so nobody would find it. Pick a longer time, or press Open "
+                    "until first.")
+  return day, end
 
 
 @anvil.server.callable(require_user=True)
@@ -326,6 +350,8 @@ def close_place(place_id):
       r.delete()
   for idea in app_tables.ideas.search(place=p):
     idea["place"] = None
+  from . import api_streets
+  api_streets.forget_place(p)
   p.delete()
   return True
 
@@ -355,22 +381,40 @@ def add_item(place_id, photo, thumb, data):
   p = owned_place(place_id)
   _check_photo(photo)
   _check_photo(thumb)
-  live = active_items(p)
+  it, retired = put_on_shelf(rid(p), photo, thumb, data)
+  if p["status"] == "approved":
+    from . import api_follow
+    api_follow.tell(p)
+  return {"item": item_dict(it), "retired": retired, "live": p["status"] == "approved"}
+
+
+@tables.in_transaction
+def put_on_shelf(place_id, photo, thumb, data, via=None):
+  """Adds a post and keeps the shelf at 20 (two posts at once can't both take the last spot). -> (row, retired title)"""
+  p = by_id(app_tables.places, place_id)
+  if p is None:
+    raise Exception("That place doesn't exist any more.")
+  live = active_items(p, ended=True)
   retired = None
   if len(live) >= MAX_ITEMS:
-    # Keep the shelf at 20: the oldest unpinned post retires to make room.
-    candidates = [it for it in live if not it["pinned"]] or live
+    # The one to go: something that already ended by itself, else the oldest unpinned post.
+    candidates = [it for it in live if not is_live(it)] or [it for it in live if not it["pinned"]] or live
     oldest = min(candidates, key=lambda it: aware(it["created"]) or now())
+    retired = (oldest["title"] or "your oldest post") if is_live(oldest) else None
     oldest["active"] = False
-    retired = oldest["title"] or "your oldest post"
   t = now()
   f = _item_fields(data)
+  day, end = tonight_end(p) if (data or {}).get("tonight") else (None, None)
   it = app_tables.items.add_row(place=p, photo=photo, thumb=thumb, active=True, created=t, updated=t,
                                 color=random.choice(COLORS), is_demo=False, pinned=f.pop("pinned", False),
                                 sold_out=f.pop("sold_out", False), **f)
+  if day:
+    it["ends"], it["ends_day"] = end, day
+  if via:
+    set_col(it, "via", via)
   p["last_post"] = t
   refresh_search_text(p)
-  return {"item": item_dict(it), "retired": retired, "live": p["status"] == "approved"}
+  return it, retired
 
 
 def _owned_item(item_id):
@@ -385,6 +429,10 @@ def _owned_item(item_id):
 def update_item(item_id, data):
   it = _owned_item(item_id)
   f = _item_fields(data)
+  if "tonight" in (data or {}):
+    day, end = tonight_end(it["place"]) if data["tonight"] else (None, None)
+    set_col(it, "ends", end)
+    set_col(it, "ends_day", day)
   if f:
     f["updated"] = now()
     it.update(**f)
@@ -431,7 +479,7 @@ def get_dashboard(place_id=None, tz=None):
         pages += h["n"] or 0
   except Exception as e:  # the page_hits table waits for the Schema Mismatch accept
     print("page_hits:", e)
-  from . import api_asks
+  from . import api_asks, api_follow, api_sponsor, api_streets
   try:
     asks = api_asks.inbox(p)
     counted = len(app_tables.visits.search(place=p, counted=q.greater_than(week_ago)))
@@ -441,7 +489,8 @@ def get_dashboard(place_id=None, tz=None):
   return {
     "asks": asks, "reward": reward_of(p),
     "place": place_dict(p, owner_view=True, tz=tz),
-    "items": [item_dict(it) for it in active_items(p)],
+    "items": [item_dict(it) for it in active_items(p, ended=True)],
+    "followers": api_follow.followers(p), "streets": api_streets.for_shop(p), "sponsor": api_sponsor.for_shop(p),
     "places": [{"id": rid(x), "name": x["name"], "emoji": x["emoji"], "status": x["status"]} for x in mine],
     "stats": {"members": p["bookmarks"] or 0, "members_week": members_week, "views": p["views"] or 0,
               "visits_week": visits_week, "counted_week": counted, "passes": p["passes_shown"] or 0, "scans_week": scans,

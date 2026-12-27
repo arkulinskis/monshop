@@ -6,10 +6,10 @@ import typing
 import anvil.server
 import anvil.tables as tables
 import anvil.tables.query as q
-from anvil.tables import app_tables
+from anvil.tables import app_tables, TransactionConflict
 
 from .api_counter import approved_place, card_of
-from .common import current_user, rid, by_id, clean, now, place_dict, col, set_col
+from .common import current_user, rid, by_id, clean, now, place_dict, col, set_col, is_live, active_items
 
 
 @anvil.server.callable(require_user=True)
@@ -20,6 +20,7 @@ def toggle_bookmark(place_id):
 
 @tables.in_transaction
 def _toggle(u, p):
+  p = approved_place(rid(p))  # read again in here: two people bookmarking at once both have to count
   rows = list(app_tables.bookmarks.search(user=u, place=p))
   if rows:
     for r in rows:
@@ -46,10 +47,13 @@ def get_saved(tz=None):
     d["saved_on"] = b["created"]
     d["passes"] = b["pass_count"] or 0
     d["card"] = card_of(p, b)
-    d["n_items"] = len(app_tables.items.search(place=p, active=True))
+    d["n_items"] = len(active_items(p))
+    d["follow"] = bool(col(b, "follow", False))
     out.append(d)
     saved_ids.add(d["id"])
-  return {"places": out, "joined": _joined(u, saved_ids)}
+  from . import api_follow, api_streets
+  return {"places": out, "joined": _joined(u, saved_ids), "news": api_follow.news(u), "mail": api_follow.mail_state(u),
+          "cards": api_streets.my_cards(u)}
 
 
 def _joined(u, saved_ids):
@@ -64,6 +68,8 @@ def _joined(u, saved_ids):
         continue
       joined.append({"id": pid, "name": p["name"], "emoji": p["emoji"] or "🛍️", "address": p["address"] or ""})
     return joined
+  except TransactionConflict:
+    raise
   except Exception as e:  # wishes / osm_ref wait for the Schema Mismatch accept
     print("joined:", e)
     return []
@@ -73,7 +79,7 @@ def _joined(u, saved_ids):
 def tap_item(item_id):
   """Someone opened a post: +1 for the shopkeeper's "taps" number (a count only; once per visit; not the owner)."""
   it = by_id(app_tables.items, item_id)
-  if it is None or not it["active"] or it["place"] is None or it["place"]["status"] != "approved":
+  if it is None or not is_live(it) or it["place"] is None or it["place"]["status"] != "approved":
     return False
   u = current_user(required=False)
   seen = list(anvil.server.session.get("tapped") or [])
@@ -81,7 +87,13 @@ def tap_item(item_id):
     return False
   session = typing.cast(typing.Any, anvil.server.session)
   session["tapped"] = (seen + [rid(it)])[-200:]
-  return set_col(it, "taps", int(col(it, "taps", 0)) + 1)
+  return _tap(rid(it))
+
+
+@tables.in_transaction
+def _tap(item_id):
+  it = by_id(app_tables.items, item_id)
+  return it is not None and set_col(it, "taps", int(col(it, "taps", 0)) + 1)
 
 
 @anvil.server.callable(require_user=True)

@@ -202,7 +202,10 @@ def delete_idea(idea_id):
 @anvil.server.callable(require_user=True)
 def admin_seed_demo():
   require_admin()
-  return seed.seed_demo()
+  n = seed.seed_demo()
+  set_setting("demo_street", "")
+  seed.ensure_seeded()
+  return n
 
 
 @anvil.server.callable(require_user=True)

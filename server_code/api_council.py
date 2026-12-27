@@ -4,7 +4,7 @@ import anvil.users
 import anvil.tables as tables
 from anvil.tables import app_tables
 
-from .common import current_user, rid, by_id, clean, now
+from .common import current_user, rid, by_id, clean, now, public_name
 
 STATUS_ORDER = {"building": 0, "planned": 1, "new": 2, "shipped": 3, "not_now": 4}
 
@@ -26,7 +26,7 @@ def list_ideas():
     out.append({
       "id": rid(i), "title": i["title"] or "", "body": i["body"] or "", "votes": i["votes"] or 0,
       "status": i["status"] or "new", "note": i["admin_note"] or "", "created": i["created"],
-      "by": (place["name"] if place else None) or (author["display_name"] if author else None) or "A shopkeeper",
+      "by": (place["name"] if place else None) or public_name(author, "A shopkeeper"),
       "by_emoji": (place["emoji"] if place else None) or "🏪", "voted": rid(i) in mine,
       "mine": u is not None and author == u,
     })
