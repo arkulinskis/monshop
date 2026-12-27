@@ -4,7 +4,7 @@ from ._anvil_designer import AdminTemplate
 from ... import state
 
 TABS = [("queue", "⏳ Approvals"), ("places", "🏪 All places"), ("reports", "🚩 Reports"), ("council", "🗳️ Council"),
-        ("wishes", "🙋 Wishes"), ("demo", "🧪 Demo data")]
+        ("wishes", "🙋 Wishes"), ("streets", "🏘️ Associations"), ("sponsor", "📣 Sponsored"), ("demo", "🧪 Demo data")]
 STATUS_FILTERS = [("", "All"), ("approved", "Live"), ("pending", "Pending"), ("rejected", "Rejected"),
                   ("suspended", "Suspended")]
 REVIEW_TOAST = {"approve": "✓ Approved: it's on the map.", "reinstate": "✓ Back on the map.", "reject": "Rejected.",
@@ -29,6 +29,8 @@ class Admin(AdminTemplate):
         for panel in (self.queue_panel, self.places_panel):
             panel.add_event_handler("x-review", self._review)
         self.reports_panel.add_event_handler("x-resolve", self._resolve)
+        self.street_panel.add_event_handler("x-street", self._street)
+        self.sponsor_panel.add_event_handler("x-sponsor", self._sponsor)
         self.ideas_panel.add_event_handler("x-status", self._idea_status)
         self.ideas_panel.add_event_handler("x-note", self._idea_note)
         self.ideas_panel.add_event_handler("x-delete", self._idea_delete)
@@ -115,10 +117,11 @@ class Admin(AdminTemplate):
         self.tabs_panel.items = [{"key": k, "label": (t + (" (%d)" % pending if k == "queue" and pending else "")),
                                   "on": k == key} for k, t in TABS]
         for k, part in (("queue", self.queue_tab), ("places", self.places_tab), ("reports", self.reports_tab),
-                        ("council", self.council_tab), ("wishes", self.wishes_tab), ("demo", self.demo_tab)):
+                        ("council", self.council_tab), ("wishes", self.wishes_tab), ("streets", self.streets_tab), ("sponsor", self.sponsor_tab), ("demo", self.demo_tab)):
             part.visible = k == key
         {"queue": self.render_queue, "places": self.render_places, "reports": self.render_reports,
-         "council": self.render_council, "wishes": self.render_wishes, "demo": self.render_demo}[key]()
+         "council": self.render_council, "wishes": self.render_wishes, "streets": self.render_streets,
+         "sponsor": self.render_sponsor, "demo": self.render_demo}[key]()
 
     # ------------------------------------------------------------ approval queue
     def render_queue(self):
@@ -234,6 +237,41 @@ class Admin(AdminTemplate):
         self.wishes_count.text = ("%d places, %d wishes. Most wished first: copy the invite and walk in with it."
                                   % (len(res), total)) if res else ""
         self.wishes_count.visible = bool(res)
+
+    # ------------------------------------------------------------ merchants' associations, the Sponsored place
+    def render_streets(self, res=None):
+        res = res if res is not None else state.call("admin_streets")
+        if res is state.FAIL:
+            return
+        self.street_panel.items = res
+        self.street_empty.visible = not res
+
+    def _street(self, sid, ok, **event_args):
+        res = state.call("review_street", sid, ok)
+        if res is not state.FAIL:
+            state.toast("Its public page is open." if ok else "Refused. Its public page is closed.", "ok")
+            self.render_streets(res)
+
+    def render_sponsor(self, res=None):
+        res = res if res is not None else state.call("admin_sponsors")
+        if res is state.FAIL:
+            return
+        self.sponsor_on.checked = res["on"]
+        self.sponsor_label.classes["on"] = res["on"]
+        state.text(self.dom_nodes["sub_sponsor"], "ON: shopkeepers can ask, and you start each run below." if res["on"]
+                   else "OFF: nobody sees it, shopkeepers can't ask, and the landing page says “No ads.”")
+        self.sponsor_panel.items = res["runs"]
+        self.sponsor_empty.visible = not res["runs"]
+
+    @handle("sponsor_on", "change")
+    def sponsor_on_change(self, **event_args):
+        self.render_sponsor(state.call("admin_sponsor_switch", bool(self.sponsor_on.checked)))
+
+    def _sponsor(self, run, action, **event_args):
+        res = state.call("review_sponsor", run, action)
+        if res is not state.FAIL:
+            state.toast({"start": "Running for 7 days.", "no": "Declined.", "stop": "Stopped."}[action], "ok")
+            self.render_sponsor(res)
 
     # ------------------------------------------------------------ demo data
     def render_demo(self):

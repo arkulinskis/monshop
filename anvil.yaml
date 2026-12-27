@@ -1376,9 +1376,9 @@ native_deps:
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=8f508d76cd">
-    <link rel="stylesheet" href="_/theme/app.css?v=0afa219831">
+    <link rel="stylesheet" href="_/theme/app.css?v=62fb2ab72a">
     <script src="_/theme/app-kit.js?v=b682771c03"></script>
-    <script src="_/theme/monshop.js?v=908d2a7783"></script>
+    <script src="_/theme/monshop.js?v=75a38b8a05"></script>
 package_name: MonShop
 runtime_options:
   client_version: '3'

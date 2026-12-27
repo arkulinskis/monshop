@@ -14,7 +14,7 @@ def shop_json(p, items=None):
     st = p.get("open_state") or {}
     goods = items if items is not None else p.get("thumbs") or []
     return {"id": p["id"], "name": p["name"], "emoji": p.get("emoji") or "", "color": p.get("color") or "g1",
-            "tone": st.get("tone") or "", "label": st.get("label") or "", "special": p.get("special") or "",
+            "tone": st.get("tone") or "", "label": st.get("label") or "", "special": fmt.special(p), "ends": fmt.iso(p["special_until"]) if fmt.special(p) and p.get("special_until") else "",
             "items": [{"url": fmt.media_url(t.get("thumb")) or "", "emoji": t.get("emoji") or "",
                        "color": t.get("color") or "g3", "sold": bool(t.get("sold_out"))} for t in goods[:3]]}
 
@@ -31,6 +31,7 @@ class Street3D(Street3DTemplate):
         self.on_focus = state.loose(None)
         self._h = state.loose(None)
         self._json = ""
+        self._clock = state.loose(None)
 
     def show_example(self):
         self._mount(json.dumps(json.loads(window.JSON.stringify(window.msStreet.example))) if window.get("msStreet") else "")
@@ -67,6 +68,17 @@ class Street3D(Street3DTemplate):
                 f.appendChild(x)
             box.appendChild(f)
 
+    def _wipe_boards(self):
+        """A special that has ended comes off the board outside, also while someone is looking at it."""
+        if not self._json:
+            return
+        now, data = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), json.loads(self._json)
+        gone = [s for s in data["shops"] if s.get("special") and s.get("ends") and s["ends"] <= now]
+        for s in gone:
+            s["special"] = s["ends"] = ""
+        if gone:
+            self._mount(json.dumps(data))
+
     def _picked(self, pid, *args):
         if self.on_pick is not None:
             self.on_pick(str(pid))
@@ -87,11 +99,16 @@ class Street3D(Street3DTemplate):
 
     @handle("", "hide")
     def form_hide(self, **event_args):
+        if self._clock is not None:
+            window.clearInterval(self._clock)
+            self._clock = None
         if self._h is not None:
             self._h.dispose()
             self._h = None
 
     @handle("", "show")
     def form_show(self, **event_args):
+        if self._clock is None:
+            self._clock = window.setInterval(self._wipe_boards, 10000)
         if self._h is None and self._json:
             self._mount(self._json)

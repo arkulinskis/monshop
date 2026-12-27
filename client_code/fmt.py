@@ -81,6 +81,78 @@ def ago(d):
     return "%d mo ago" % (days // 30)
 
 
+def over(until):
+    """Has this moment passed? None = never ends."""
+    if until is None:
+        return False
+    try:
+        return _naive_utc(until) <= datetime.datetime.utcnow()
+    except Exception:
+        return False
+
+
+def special(p):
+    """The line on a place's board right now, or "" when it has ended since the page was loaded."""
+    return "" if over(p.get("special_until")) else (p.get("special") or "")
+
+
+def iso(d):
+    return _naive_utc(d).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def ends(node, until, at=""):
+    """The element leaves the page by itself at that moment (window.ms.tick in theme/assets/monshop.js)."""
+    if until is None:
+        node.removeAttribute("data-ends")
+    else:
+        node.setAttribute("data-ends", iso(until))
+        node.setAttribute("data-at", at or "")
+
+
+def set_special(node, p, lead="✨ "):
+    """Writes the special with "until 18:00" (then "42 min left") into an anvil:dom-node; hides it when there is none."""
+    from anvil.js import window
+    text = special(p)
+    node.textContent = lead + text if text else ""
+    node.style.display = "" if text else "none"
+    ends(node, p.get("special_until") if text else None, p.get("special_at"))
+    if text and p.get("special_at"):
+        left = window.document.createElement("span")
+        left.className = "ms-left"
+        left.textContent = "until " + p["special_at"]
+        node.appendChild(window.document.createTextNode(" "))
+        node.appendChild(left)
+        window.ms.tick()
+
+
+def days_old(d):
+    try:
+        return int((datetime.datetime.utcnow() - _naive_utc(d)).total_seconds() // 86400)
+    except Exception:
+        return 0
+
+
+def photo_age(node, it):
+    """How old the photo is, counted from its upload. Green on the first day, amber with "ask first" after two weeks."""
+    days = days_old(it.get("created")) if it.get("created") else 0
+    photo = it.get("has_photo")
+    node.textContent = ("Photo added " if photo else "Posted ") + ago(it.get("created")) + (", ask first" if photo and days > 14 else "")
+    for name, on in (("ms2-fresh", photo and days < 1), ("ms2-old", photo and days > 14)):
+        if on:
+            node.classList.add(name)
+        else:
+            node.classList.remove(name)
+
+
+def fmt_day(iso_day):
+    """'2027-02-24' -> '24 Feb'."""
+    y, m, d = str(iso_day).split("-")
+    return "%d %s" % (int(d), MONTHS[int(m) - 1])
+
+
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
 def fmt_when(d):
     """'Tue 14:30' style, in the viewer's time zone."""
     if d is None:
@@ -136,13 +208,18 @@ def directions_url(place):
 SITE = "https://monshop.ca"
 
 
-def share_url(pid, src=None):
-    """The shop's own web page (server_code/shop_pages.py): https://monshop.ca/s/<id> (the local test server uses its
-    own address, so links work there too). src="qr" marks poster scans."""
+def site():
+    """https://monshop.ca, or the local test server's own address, so links work there too."""
     from anvil.js import window
     host = str(window.location.hostname or "")
-    base = str(window.location.origin) if host in ("localhost", "127.0.0.1") else SITE
-    return "%s/s/%s%s" % (base, pid, ("?src=" + src) if src else "")
+    return str(window.location.origin) if host in ("localhost", "127.0.0.1") else SITE
+
+
+def share_url(pid, src=None, lang=""):
+    """The shop's own web page (server_code/shop_pages.py): https://monshop.ca/s/<id>. src="qr" marks poster scans;
+    lang "fr" or "lv" opens the page in that language."""
+    q = "&".join(x for x in (("src=" + src) if src else "", ("l=" + lang) if lang and lang != "en" else "") if x)
+    return "%s/s/%s%s" % (site(), pid, ("?" + q) if q else "")
 
 
 def open_pill(node, place):

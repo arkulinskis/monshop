@@ -104,7 +104,7 @@ def _add_hit(place_id, day, src):
     row["n"] = (row["n"] or 0) + 1
 
 
-WORDS = {
+WORDS: dict = {
   "en": {"today": "On the shelf today", "last": "What's on the shelf", "none": "Nothing posted yet. Pop in and see for yourself!",
          "about": "About %s", "five": "Bookmark for 5% off", "five2": "Members get 5% off every visit. Free.",
          "open": "Open in MonShop & bookmark", "ask": "Ask the shop if they have it", "way": "Get directions", "addr": "Address coming soon",

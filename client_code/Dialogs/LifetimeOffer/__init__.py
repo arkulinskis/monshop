@@ -10,16 +10,19 @@ class LifetimeOffer(LifetimeOfferTemplate):
     """The lifetime offer: price, what is paid and what stays free, and the button to Stripe Checkout. Shows the
     right words for signed-out people (sign in first), buyers waiting for review, and owners."""
 
-    def __init__(self, feature=None, **properties):
+    def __init__(self, feature=None, pack="", **properties):
         super().__init__(**properties)
-        s = lifetime.status(refresh=True)
+        s = lifetime.status(refresh=True, pack=pack)
+        self.pack = pack
         self.s = s
         cur = "$" if s.get("currency", "USD") == "USD" else str(s.get("currency", "")) + " "
         price = float(s.get("price", 34))
         self.price_label.text = "%s%s once" % (cur, int(price) if price.is_integer() else "%.2f" % price)
-        self.title_label.text = "%s: lifetime access" % s.get("name", "")
+        self.title_label.text = "%s: %s" % (s.get("name", ""), s.get("pack_name") or "lifetime access")
+        if pack:
+            self.buy_button.text = "Get the pack"
         if feature:
-            self.feature_label.text, self.feature_label.visible = "%s is part of lifetime access." % feature, True
+            self.feature_label.text, self.feature_label.visible = ("%s is part of the association pack." if pack else "%s is part of lifetime access.") % feature, True
         self.paid_list.text = "\n".join("+ " + p for p in s.get("paid") or [])
         self.free_list.text = "\n".join("- " + p for p in s.get("free") or [])
         self.free_head.visible = self.free_list.visible = bool(s.get("free"))
@@ -29,7 +32,7 @@ class LifetimeOffer(LifetimeOfferTemplate):
             self.buy_button.text = "Sign in to buy"
         elif st == "owned":
             self.buy_button.visible = False
-            self.price_note.text = "You have lifetime access. Thank you!"
+            self.price_note.text = "It's yours for good. Thank you!"
         elif st == "free":
             self.buy_button.visible = False
             self.price_note.text = "Everything is free right now."
@@ -46,13 +49,13 @@ class LifetimeOffer(LifetimeOfferTemplate):
         if self.s.get("state") == "signed_out":
             self.raise_event("x-close-alert", value=None)
             if state.ask_login("login"):  # this app signs in with a dialog, not a page
-                lifetime.offer()
+                lifetime.offer(pack=self.pack)
             return
         self.buy_button.enabled = False
         self.buy_button.text = "Opening Stripe..."
-        r = anvil.server.call("lifetime_checkout")
+        r = anvil.server.call("lifetime_checkout", self.pack)
         if not r.get("ok"):
-            self.buy_button.enabled, self.buy_button.text = True, "Get lifetime access"
+            self.buy_button.enabled, self.buy_button.text = True, "Get the pack" if self.pack else "Get lifetime access"
             self.message.text, self.message.visible = r.get("error") or "That didn't work.", True
             return
         window.location.href = r["url"]

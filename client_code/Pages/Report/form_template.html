@@ -1,0 +1,25 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ms-page ">
+<div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">🏘️</span><p>Walking over…</p></div>
+
+      <a class="back-link" anvil:name="back_link">← Back to the street</a>
+      <div class="ms-empty" anvil:name="locked_box"><span class="big" aria-hidden="true">🔒</span><h1>We couldn't open that report</h1><p class="muted">Only the association itself can.</p></div>
+      <div class="ms-empty" anvil:name="pack_box"><span class="big" aria-hidden="true">🖨️</span><h1>One page for your board meeting</h1>
+        <p class="muted">Up to 26 weeks on one sheet: visits, active shops and the specials people opened.</p><anvil-component type="Button" name="pack_button" prop:text="See the association pack" prop:role='["ms-btn", "teal"]'></anvil-component></div>
+      <div anvil:name="body">
+        <div class="row between ms2-m"><anvil-component type="Button" name="print_button" prop:text="🖨️ Print or save as PDF" prop:role='["ms-btn", "teal"]'></anvil-component></div>
+        <article class="ms2-sheet"><header><h1 class="nm" anvil:dom-node="name"></h1><p anvil:dom-node="when"></p></header>
+          <p anvil:name="empty_note">The first full week isn't over yet, so there are no totals to print.</p>
+          <div anvil:name="numbers">
+            <dl class="ms2-nums"><div><dt>Visits counted</dt><dd anvil:dom-node="counted"></dd></div><div><dt>Visits to shop pages</dt><dd anvil:dom-node="pages"></dd></div>
+              <div><dt>New posts</dt><dd anvil:dom-node="posts"></dd></div><div><dt>Shops today</dt><dd anvil:dom-node="shops"></dd></div></dl>
+            <h2>Visits counted per week</h2><anvil-component type="MonShop.Components.WeekBars" name="bars"></anvil-component>
+            <h2>Specials people opened most</h2><ul anvil:dom-node="top"></ul></div>
+          <h2>Shops</h2><p><b>Active in the last 14 days:</b> <span anvil:dom-node="active"></span></p><p><b>Quiet:</b> <span anvil:dom-node="quiet"></span></p>
+          <p anvil:dom-node="card"></p>
+          <footer><p anvil:dom-node="rules"></p><p>MonShop, monshop.ca</p></footer></article>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

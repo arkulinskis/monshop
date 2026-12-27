@@ -1,0 +1,20 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ms-page ">
+<div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">🏘️</span><p>Walking over…</p></div>
+
+      <div class="ms-empty" anvil:name="closed_box"><span class="big" aria-hidden="true">🏘️</span><h1>We couldn't find that street</h1><a class="ms-btn" href="#map">Back to the map</a></div>
+      <div anvil:name="body">
+        <p class="demo-note" anvil:name="demo_note">🧪 An example street with demo shops. Nobody can collect this card.</p>
+        <p class="demo-note" anvil:name="check_note">Only you see this page until a person at MonShop has checked your association.</p>
+        <h1 class="page-h1 nm" anvil:dom-node="name"></h1>
+        <p class="ask-lead" anvil:dom-node="about"></p><p class="ms2-strong" anvil:dom-node="meta"></p>
+        <section class="ms2-sec" anvil:name="card_sec"><h2>One card for the whole street</h2>
+          <div class="reg-card ms2-card"><span class="reg-dots" aria-hidden="true" anvil:dom-node="dots"></span><b anvil:dom-node="card_t"></b><span anvil:dom-node="card_me"></span></div>
+          <p class="muted ms2-m" anvil:dom-node="card_how"></p></section>
+        <section class="ms2-sec" anvil:name="walk_sec"><h2>Walks</h2><anvil-component type="RepeatingPanel" name="walk_panel" prop:item_template="MonShop.Items.TrailLink"></anvil-component></section>
+        <section class="ms2-sec"><h2>The shops</h2><anvil-component type="RepeatingPanel" name="shop_panel" prop:item_template="MonShop.Items.StreetShop" prop:role='["ms2-shops"]'></anvil-component></section>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

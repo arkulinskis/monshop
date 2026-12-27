@@ -7,6 +7,13 @@
         <anvil-component type="Button" name="me_button" prop:text="📍 Use my location" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
       </div>
       <anvil-component type="RepeatingPanel" name="filter_panel" prop:item_template="MonShop.Items.Chip" prop:role='["ms-chips", "scroll", "fr-chips"]'></anvil-component>
+      <section class="ms2-spon" anvil:name="spon_box" data-ends-box aria-label="Sponsored">
+        <span class="ms2-spon-l">Sponsored</span>
+        <span class="ms2-spon-e" aria-hidden="true" anvil:dom-node="spon_e"></span>
+        <div class="grow"><b class="nm" anvil:dom-node="spon_name"></b> <span class="small muted" anvil:dom-node="spon_meta"></span>
+          <div anvil:dom-node="spon_text"></div></div>
+        <anvil-component type="Button" name="spon_button" prop:text="See the shop" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
+      </section>
       <anvil-component type="RepeatingPanel" name="grid_panel" prop:item_template="MonShop.Items.FreshCard" prop:role='["fr-grid"]'></anvil-component>
       <div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">✨</span><p>Looking for fresh posts…</p></div>
       <div class="ms-empty" anvil:name="error_box"><span class="big" aria-hidden="true">📡</span><h2>Couldn't load the feed</h2><p class="muted">Check your connection and try again.</p></div>

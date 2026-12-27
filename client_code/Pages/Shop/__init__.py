@@ -28,9 +28,12 @@ class Shop(ShopTemplate):
     """#shop/<id>: one shop or restaurant as a shopper sees it: the hero, today's special, the shelf (top 20), the 5%
     bookmark (and the live pass once bookmarked), contact details and a small map. Owners see a "Manage" bar."""
 
-    def __init__(self, place_id=None, **properties):
+    def __init__(self, place_id=None, ask=False, **properties):
         super().__init__(**properties)
-        self.place_id = place_id
+        self.place_id, self._to_ask = place_id, ask
+        self._timer = state.loose(None)
+        state.set_control_attr(self.ask_words, "maxlength", "140")
+        state.set_control_attr(self.ask_words, "aria-label", "What are you looking for?")
         self._shown = False
         self.data, self.p, self.items = {}, {}, []
         self.body.visible = False
@@ -56,6 +59,8 @@ class Shop(ShopTemplate):
         self.loading_box.visible = False
         self.body.visible = True
         self.render()
+        if self._to_ask and self.ask_box.visible:
+            self.ask_words.focus()
 
     def render(self):
         p, items, d = self.p, self.items, self.dom_nodes
@@ -86,12 +91,13 @@ class Shop(ShopTemplate):
         state.text(d["name"], p["name"])
         state.text(d["tag"], fmt.cat_line(p) + ((" · " + p["tagline"]) if p.get("tagline") else ""))
         # today's special
-        self.special_box.visible = bool(p.get("special"))
+        self.special_box.visible = bool(fmt.special(p))
         state.text(d["special_label"], "Today at %s" % p["name"])
-        state.text(d["special_text"], p.get("special") or "")
+        fmt.set_special(d["special_text"], p, "")
         self.demo_note.visible = bool(p.get("is_demo"))
-        self.ask_link.visible = bool(p.get("asks")) and not self.data.get("is_owner")
-        state.set_attr(self.ask_link, "href", "#ask/to/%s" % p["id"])
+        self.ask_box.visible = bool(p.get("asks")) and not self.data.get("is_owner")
+        self._render_ask()
+        self.street_panel.items = self.data.get("streets") or []
         breaks = " · ".join(c["text"] for c in p.get("closures") or [])
         state.show(d["breaks_row"], bool(breaks))
         state.text(d["breaks"], breaks)
@@ -162,11 +168,77 @@ class Shop(ShopTemplate):
         r = self.data.get("reward")
         if r:
             self.five_text.text += " After %d visits: %s." % (r["every"], r["text"])
+        self.follow_box.visible = saved
+        self.follow_box.checked = bool(self.data.get("follow"))
         self.pass_button.visible = saved
         self.unsave_button.visible = saved
         self.save_button.visible = not saved
 
+    # ------------------------------------------------------------ one question to this shop, answered with one tap
+    def _render_ask(self):
+        a, d = self.data.get("ask"), self.dom_nodes
+        self.ans_box.visible = bool(a)
+        self.ask_street.visible = bool(a) and (a["status"] == "no" or a["old"])
+        waiting = bool(a) and a["status"] == "waiting" and not a["old"]
+        if waiting and self._timer is None:
+            self._timer = window.setInterval(self._check_answer, 8000)
+        elif not waiting:
+            self.leave()
+        if not a:
+            return
+        state.set_attr(self.ask_street, "href", "#ask/" + str(window.encodeURIComponent(a["text"])))
+        state.text(d["ask_street_t"], "Ask the whole street instead" if a["status"] == "no" else "No answer yet? Ask the whole street instead.")
+        hold = a["status"] == "hold"
+        said = {"waiting": "No answer" if a["old"] else "Waiting…", "yes": "Yes, they have it", "no": "Not today",
+                "hold": "Put aside until %s" % a["until"] if a["held"] else "Was put aside until %s" % a["until"]}[a["status"]]
+        self.ans_box.classes["hold"] = hold
+        state.text(d["ans_said"], said)
+        state.text(d["ans_q"], a["text"])
+        state.text(d["ans_note"], "“%s”" % a["note"] if a["note"] else "Their answer appears here, and we email you a yes." if waiting else "")
+
+    def _check_answer(self):
+        if window.document.hidden or not state.logged_in():
+            return
+        res = state.call("ask_answer", self.place_id, quiet=True)
+        if res is not state.FAIL:
+            self.data["ask"] = res
+            self._render_ask()
+
+    def leave(self):
+        if self._timer is not None:
+            window.clearInterval(self._timer)
+            self._timer = None
+
+    @handle("ask_words", "pressed_enter")
+    def ask_words_pressed_enter(self, **event_args):
+        self.ask_button_click()
+
+    @handle("ask_button", "click")
+    def ask_button_click(self, **event_args):
+        text = (self.ask_words.text or "").strip()
+        if len(text) < 3:
+            state.toast("Write what you're looking for, for example: a 28 inch inner tube.", "error")
+            self.ask_words.focus()
+            return
+        if not state.logged_in() and not state.ask_login("signup", reason="Make a free account so %s can answer you." % self.p["name"]):
+            return
+        done = state.busy(self.ask_button, "Asking…")
+        res = state.call("ask_shops", text, None, None, None, self.place_id)
+        done()
+        if res is not state.FAIL:
+            self.ask_words.text = ""
+            self._check_answer()
+
     # ------------------------------------------------------------ actions
+    @handle("follow_box", "change")
+    def follow_box_change(self, **event_args):
+        res = state.call("set_follow", self.place_id, bool(self.follow_box.checked))
+        if res is state.FAIL:
+            self.follow_box.checked = not self.follow_box.checked
+            return
+        self.data["follow"] = res["follow"]
+        state.toast("🔔 Their news waits on your Saved page." if res["follow"] else "No more notes from %s." % self.p["name"], "ok")
+
     def _toggle_save(self):
         if self.data.get("saved") and self.data.get("card") and not state.ask(
                 "Remove the bookmark? The visits and rewards on your card here go too.", yes="Remove"):
@@ -177,7 +249,7 @@ class Shop(ShopTemplate):
         res = state.call("toggle_bookmark", self.place_id)
         if res is state.FAIL:
             return
-        self.data["saved"] = res["saved"]
+        self.data["saved"], self.data["follow"] = res["saved"], False
         self.p["bookmarks"] = res["bookmarks"]
         self._render_five()
         if res["saved"]:

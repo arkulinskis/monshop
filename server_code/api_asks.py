@@ -182,6 +182,12 @@ def last_here(u, p):
   return None
 
 
+@anvil.server.callable(require_user=True)
+def ask_answer(place_id):
+  """The shop page looks for the answer while it is open."""
+  return last_here(current_user(), by_id(app_tables.places, place_id))
+
+
 def _own_ask(ask_id):
   u = current_user()
   a = by_id(app_tables.asks, ask_id)

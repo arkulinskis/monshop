@@ -1,0 +1,11 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: Week bars
+  group: MonShop
+help_text: |
+  One number per week as bars, with the same numbers as a table. Call show(weeks, "counted", "visits counted").
+---
+<figure class="ms2-chart"><div class="ms2-bars" anvil:dom-node="bars"></div>
+  <details class="ms2-table"><summary>Show the numbers</summary><table><thead><tr><th>Week of</th><th anvil:dom-node="what"></th></tr></thead><tbody anvil:dom-node="rows"></tbody></table></details></figure>

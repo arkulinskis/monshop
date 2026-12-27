@@ -6,6 +6,7 @@
     lifetime.gate("Clean export")    True if unlocked; otherwise shows the offer (naming that feature) and returns False
     lifetime.offer(feature=None)     shows the offer dialog (e.g. from a "Lifetime access" link in the menu)
     lifetime.handle_return()         call once at start-up, before router.start(): finishes #lifetime/<session> etc.
+    pack="street"                    status, offer and gate take it for a second pack (server: lifetime_config.PRODUCTS)
     lifetime.badge()                 "" while unlocked or the gate is off, "Lifetime" otherwise (for button labels)
 
 Typical use in a Form:
@@ -21,7 +22,7 @@ from anvil.js import window
 
 from . import state
 
-_s: dict = {"status": None, "who": None, "retry_at": 0}
+_s: dict = {"status": None, "who": None, "retry_at": 0, "packs": {}}
 RETRY_SECONDS = 15   # a failed status call is not kept: it is asked again after this many seconds
 
 
@@ -34,8 +35,16 @@ def _who():
         return None
 
 
-def status(refresh=False):
+def status(refresh=False, pack=""):
     who = _who()
+    if pack:   # a second pack: asked when it is needed, kept per person
+        key = (pack, who)
+        if refresh or key not in _s["packs"]:
+            r = state.call("lifetime_status", pack, quiet=True)
+            if r is state.FAIL:
+                return {"gate": False, "unlocked": True, "state": "free", "paid": [], "free": [], "error": True}
+            _s["packs"][key] = r
+        return _s["packs"][key]
     stale = _s["retry_at"] and time.time() >= _s["retry_at"]
     if refresh or stale or _s["status"] is None or who != _s["who"]:
         _s["who"] = who
@@ -52,6 +61,7 @@ def status(refresh=False):
 def reset():
     """Forget the cached status (after sign in / sign out)."""
     _s["status"] = None
+    _s["packs"] = {}
 
 
 def unlocked(was_free=False):
@@ -68,16 +78,16 @@ def badge():
     return "Lifetime" if gate_on() and not unlocked() else ""
 
 
-def offer(feature=None):
+def offer(feature=None, pack=""):
     from anvil import alert
     from .Dialogs.LifetimeOffer import LifetimeOffer
-    alert(LifetimeOffer(feature=feature), buttons=[], role="app-dialog")
+    alert(LifetimeOffer(feature=feature, pack=pack), buttons=[], role="app-dialog")
 
 
-def gate(feature=None, was_free=False):
-    if unlocked(was_free):
+def gate(feature=None, was_free=False, pack=""):
+    if status(pack=pack).get("unlocked") if pack else unlocked(was_free):
         return True
-    offer(feature)
+    offer(feature, pack)
     return False
 
 
@@ -97,7 +107,7 @@ def handle_return():
         r = anvil.server.call("lifetime_confirm", sid)
         if r.get("ok"):
             if r.get("status") == "paid":
-                msg = "Thank you! Lifetime access is on."
+                msg = "Thank you! Lifetime access is on." if not r.get("pack") else "Thank you! Your association pack is on."
             elif r.get("unlocked"):
                 msg = "Thank you! Lifetime access is on while we check the payment (usually within a day)."
             else:
@@ -106,6 +116,7 @@ def handle_return():
         else:
             state.toast(r.get("error") or "We couldn't check the payment yet.", "error")
         window.history.replaceState(None, "", "#")
+        reset()
         status(refresh=True)
     elif h.startswith("#lifetime-cancelled"):
         state.toast("No payment was taken.")

@@ -44,6 +44,8 @@ class LifetimeSales(LifetimeSalesTemplate):
     def _row(self, r):
         line = FlowPanel()
         bits = [r["email"] or "(no email)", WORDS.get(r["status"], r["status"])]
+        if r.get("pack"):
+            bits.append(r["pack"])
         if r["amount"]:
             bits.append("%.2f %s" % (r["amount"], r["currency"]))
         if r["days_left"] is not None:
@@ -85,7 +87,7 @@ class LifetimeSales(LifetimeSalesTemplate):
 
     @handle("grant_button", "click")
     def grant_button_click(self, **event_args):
-        r = anvil.server.call("admin_lifetime_grant", self.grant_box.text or "")
+        r = anvil.server.call("admin_lifetime_grant", self.grant_box.text or "", "", "street" if self.grant_pack.checked else "")
         if not r.get("ok"):
             self.message.text, self.message.visible = r.get("error"), True
             return

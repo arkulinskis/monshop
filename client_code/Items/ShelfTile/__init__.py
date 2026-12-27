@@ -12,7 +12,10 @@ class ShelfTile(ShelfTileTemplate):
         it, d = self.item["it"], self.dom_nodes
         self.tile.show(it, self.item.get("currency"))
         state.text(d["title"], it.get("title") or "On the shelf")
-        state.text(d["when"], fmt.ago(it.get("created")))
+        fmt.photo_age(d["when"], it)
+        state.text(d["left"], "Only today")
+        state.show(d["left"], bool(it.get("only_today")))
+        fmt.ends(d["cell"], it.get("ends"))
 
     def open_click(self, event):
         self.parent.raise_event("x-open", it=self.item["it"])

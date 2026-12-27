@@ -5,7 +5,7 @@ from ... import state
 
 
 class CounterRow(CounterRowTemplate):
-    """An open member pass on the Counter. Raises x-count(m) and x-give(m)."""
+    """An open member pass on the Counter. Raises x-count(m), x-give(m) and x-perk(m, perk) for a full street stamp card."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -21,12 +21,21 @@ class CounterRow(CounterRowTemplate):
         due = card.get("due") or []
         self.give_button.visible = bool(due)
         self.give_button.text = "🎁 Give: %s" % due[0] if due else ""
+        perks = m.get("perks") or []
+        self.perk_button.visible = bool(perks)
+        self.perk_button.text = "🏘️ Give: %s" % perks[0]["perk"] if perks else ""
 
     @handle("count_button", "click")
     def count_button_click(self, **event_args):
         self.count_button.enabled = False
         self.parent.raise_event("x-count", m=self.item)
         self.count_button.enabled = True
+
+    @handle("perk_button", "click")
+    def perk_button_click(self, **event_args):
+        perk = self.item["perks"][0]
+        if state.ask("Hand it over now? %s promised it for a full card, and it can be given once." % perk["street"], yes="Given"):
+            self.parent.raise_event("x-perk", m=self.item, perk=perk)
 
     @handle("give_button", "click")
     def give_button_click(self, **event_args):

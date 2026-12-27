@@ -1,0 +1,25 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ms-page narrow">
+<div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">🏘️</span><p>Walking over…</p></div>
+
+      <div class="ms-empty" anvil:name="closed_box"><span class="big" aria-hidden="true">🔗</span><h1>This link has ended</h1><p class="muted">Ask your association for the new one.</p></div>
+      <div anvil:name="body">
+        <h1 class="page-h1" anvil:dom-node="title"></h1>
+        <p class="ask-lead" anvil:dom-node="about"></p><p class="ms2-strong" anvil:dom-node="meta"></p>
+        <div class="pr ms2-see"><div><h2>What they see</h2><ul>
+            <li>What anyone sees: your name, when you last posted, today's special.</li>
+            <li>One total for the whole street: visits counted and page visits, all shops together.</li>
+            <li>The name of a special that was opened often, without the number.</li></ul></div>
+          <div><h2>What they never see</h2><ul>
+            <li>Your own numbers. With few shops or small totals, nobody gets a number at all.</li>
+            <li>Who your customers are.</li>
+            <li>Your email, your messages, your dashboard.</li></ul></div></div>
+        <anvil-component type="RepeatingPanel" name="mine_panel" prop:item_template="MonShop.Items.JoinPick"></anvil-component>
+        <div class="row mt"><anvil-component type="Button" name="signin_button" prop:text="Sign in to join" prop:role='["ms-btn", "teal", "lg"]'></anvil-component>
+          <a class="ms-btn teal lg" href="#sell/new" anvil:name="open_link">First, put my shop on the map</a>
+          <a class="ms-btn ghost" href="#sell" anvil:name="done_link">To my dashboard</a></div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

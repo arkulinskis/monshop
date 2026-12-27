@@ -19,10 +19,17 @@
         </div>
         <div class="sp-grid">
           <div>
-            <div class="sp-special" anvil:name="special_box"><span class="s-ico" aria-hidden="true">✨</span><div>
+            <div class="sp-special" anvil:name="special_box" data-ends-box><span class="s-ico" aria-hidden="true">✨</span><div>
               <div class="small sp-special-l" anvil:dom-node="special_label"></div>
               <div class="s-t" anvil:dom-node="special_text"></div></div></div>
-            <a class="sp-ask" anvil:name="ask_link"><span aria-hidden="true">🙋</span><span class="grow"><b>Looking for something else?</b><br><span class="small">Ask them. They answer with one tap, and can put it aside for you.</span></span><span aria-hidden="true">→</span></a>
+            <section class="ms2-ask" anvil:name="ask_box">
+              <h2 class="ms2-ask-h">🙋 Ask before you walk over</h2>
+              <div class="ms2-ask-row"><anvil-component type="TextBox" name="ask_words" prop:placeholder="Do you have…" prop:role='["ms-input", "grow-box"]'></anvil-component>
+                <anvil-component type="Button" name="ask_button" prop:text="Ask them" prop:role='["ms-btn"]'></anvil-component></div>
+              <div class="ans" anvil:name="ans_box" role="status"><span class="ans-s" anvil:dom-node="ans_said"></span><div class="grow"><div anvil:dom-node="ans_q"></div><div class="small muted" anvil:dom-node="ans_note"></div></div></div>
+              <a class="small" anvil:name="ask_street"><span anvil:dom-node="ask_street_t"></span></a>
+            </section>
+            <anvil-component type="RepeatingPanel" name="street_panel" prop:item_template="MonShop.Items.StreetLine"></anvil-component>
             <div class="ms-section-title first"><h2>On the shelf</h2><span class="muted small" anvil:dom-node="shelf_count"></span></div>
             <anvil-component type="RepeatingPanel" name="shelf_panel" prop:item_template="MonShop.Items.ShelfTile" prop:role='["sp-shelf"]'></anvil-component>
             <div class="ms-empty" anvil:name="shelf_empty"><span class="big" aria-hidden="true">📸</span><h2>Nothing posted yet</h2>
@@ -36,6 +43,7 @@
               <div class="sp-cta">
                 <anvil-component type="Button" name="pass_button" prop:text="🎟️ Show my 5% pass" prop:role='["ms-btn", "ink", "lg", "block"]'></anvil-component>
                 <anvil-component type="Button" name="save_button" prop:text="🔖 Bookmark &amp; get 5% off" prop:role='["ms-btn", "lg", "block"]'></anvil-component>
+                <anvil-component type="CheckBox" name="follow_box" prop:text="🔔 Tell me when they post something new" prop:role='["asks-on"]'></anvil-component>
                 <anvil-component type="Button" name="unsave_button" prop:text="Remove bookmark" prop:role='["ms-link", "quiet", "small"]'></anvil-component>
               </div>
             </div>

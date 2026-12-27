@@ -15,7 +15,9 @@ class FreshCard(FreshCardTemplate):
         state.text(d["title"], it.get("title") or "Fresh on the shelf")
         state.text(d["emoji"], p.get("emoji") or "")
         state.text(d["shop"], p.get("name") or "")
-        state.text(d["meta"], "%s · %s · %s" % (" (demo)" if p.get("is_demo") else "", fmt.fmt_km(p.get("dist")), fmt.ago(it.get("created"))))
+        state.text(d["meta"], "%s · %s" % (" (demo)" if p.get("is_demo") else "", fmt.fmt_km(p.get("dist"))))
+        fmt.photo_age(d["age"], it)
+        fmt.ends(d["cell"], it.get("ends"))
 
     def card_click(self, event):
         from ...Dialogs.ItemView import open_item

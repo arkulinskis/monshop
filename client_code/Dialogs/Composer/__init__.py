@@ -35,6 +35,8 @@ class Composer(ComposerTemplate):
         state.set_control_attr(self.note_box, "aria-label", "Note")
         self.special_box.text = "✨ Today's special" if self.place.get("kind") == "restaurant" else "✨ Special / just in"
         self.special_box.checked = bool(it.get("special"))
+        self.today_box.checked = bool(it.get("only_today") and not it.get("ended"))
+        self._today = None if it.get("ended") else self.today_box.checked  # saving a post that is over puts it back
         self.note_box.text = it.get("note") or ""
         if it.get("note"):
             d["note_part"].setAttribute("open", "")
@@ -77,6 +79,8 @@ class Composer(ComposerTemplate):
         data = {"title": (self.title_box.text or "").strip(), "price": price,
                 "unit": self._unit if price is not None else "", "note": (self.note_box.text or "").strip(),
                 "special": bool(self.special_box.checked)}
+        if bool(self.today_box.checked) != self._today:
+            data["tonight"] = bool(self.today_box.checked)
         done = state.busy(self.save_button, "Saving…" if self.item.get("id") else "Posting…")
         ok = self.on_save(data) if self.on_save else True
         done()

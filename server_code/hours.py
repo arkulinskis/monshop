@@ -464,7 +464,7 @@ def closing(p, viewer_tz=None, now_utc=None):
   return today.isoformat(), utc(today, end) if end is not None and end > now_min else None
 
 
-WORDS = {
+WORDS: dict = {
   "fr": {"Open": "Ouvert", "24 hours": "24 h sur 24", "closes": "ferme à", "Closing soon": "Ferme bientôt", "Closed": "Fermé",
          "Closed today": "Fermé aujourd'hui", "opens": "ouvre", "midnight": "minuit",
          "days": ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."),

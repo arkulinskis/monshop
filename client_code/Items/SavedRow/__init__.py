@@ -5,7 +5,8 @@ from ... import fmt, state
 
 
 class SavedRow(SavedRowTemplate):
-    """A bookmarked place: link to its page, its live pass, and ✕ (raises x-remove(pid) for the page to confirm)."""
+    """A bookmarked place: link to its page, its live pass, Follow (a note when they post)
+    and ✕ (raises x-remove(pid) for the page to confirm)."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -23,9 +24,24 @@ class SavedRow(SavedRowTemplate):
             "🎁 %d of %d visits to: %s" % (card["stamps"], card["every"], card["text"]) if card.get("every") else "")
         state.text(d["card"], line)
         state.show(d["card"], bool(line))
-        state.text(d["special"], ("✨ " + p["special"]) if p.get("special") else "")
-        state.show(d["special"], bool(p.get("special")))
+        fmt.set_special(d["special"], p)
+        self._draw_follow()
         state.set_control_attr(self.remove_button, "aria-label", "Remove the bookmark for %s" % p["name"])
+
+    def _draw_follow(self):
+        on = bool(self.item.get("follow"))
+        self.follow_button.text = "🔔 Following" if on else "🔔 Follow"
+        self.follow_button.role = ["ms-btn", "ghost", "ms2-on"] if on else ["ms-btn", "ghost"]
+        state.set_control_attr(self.follow_button, "aria-pressed", "true" if on else "false")
+        state.set_control_attr(self.follow_button, "aria-label", "Follow %s: a note when they post something new" % self.item["name"])
+
+    @handle("follow_button", "click")
+    def follow_button_click(self, **event_args):
+        res = state.call("set_follow", self.item["id"], not self.item.get("follow"))
+        if res is not state.FAIL:
+            self.item["follow"] = res["follow"]
+            self._draw_follow()
+            self.parent.raise_event("x-follow", on=res["follow"], name=self.item["name"])
 
     @handle("pass_button", "click")
     def pass_button_click(self, **event_args):

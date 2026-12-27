@@ -261,7 +261,7 @@ def special_of(p):
   ends at the shop's own closing time, and a line from the week of specials stops when that day's opening does."""
   text = p["special"] or ""
   until = aware(p["special_until"])
-  if text and (until is None or until >= now()):
+  if text and (until is None or until > now()):
     return {"text": text, "until": until, "src": "typed"}
   return _planned_special(p)
 

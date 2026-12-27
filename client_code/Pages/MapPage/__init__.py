@@ -111,6 +111,7 @@ class MapPage(MapPageTemplate):
         self.places = res.get("places") or []
         self.walk_link.visible = bool(self.places)
         self.anywhere = res.get("anywhere")
+        self.trail_panel.items = (res.get("trails") or [])[:2]
         self.by_id = {p["id"]: p for p in self.places}
         self.area_button.visible = False
         self.radius_label.text = "within " + fmt.fmt_km(radius)
@@ -125,7 +126,7 @@ class MapPage(MapPageTemplate):
             docs.append({
                 "id": p["id"],
                 "fields": [[p["name"], 3], [catalog.cat_label(p.get("category")), 2], [p.get("tagline"), 1.2],
-                           [p.get("special"), 1.5], [p.get("about"), 0.8], [p.get("address"), 0.6],
+                           [fmt.special(p), 1.5], [p.get("about"), 0.8], [p.get("address"), 0.6],
                            [catalog.KIND_LABEL.get(p.get("kind"), ""), 1]],
                 "items": [{"id": it["id"], "text": "%s %s" % (it["title"], it.get("note") or "")}
                           for it in p.get("items") or []],
@@ -145,7 +146,9 @@ class MapPage(MapPageTemplate):
         if not cells:
             cells = ['<div class="t emo big %s">%s</div>' % (p.get("color") or "g1", e(p.get("emoji")))]
         ph = '<div class="ph %s">%s</div>' % ("one" if len(cells) == 1 else "", "".join(cells))
-        special = '<div class="special">✨ %s</div>' % e(p["special"]) if p.get("special") else ""
+        line, at = fmt.special(p), p.get("special_at")
+        ends = ' data-ends="%s" data-at="%s"' % (fmt.iso(p["special_until"]), e(at)) if line and p.get("special_until") else ""
+        special = '<div class="special"%s>✨ %s%s</div>' % (ends, e(line), ' <span class="ms-left">until %s</span>' % e(at) if at else "") if line else ""
         st = p.get("open_state")
         if st and st.get("label"):
             special = '<div class="pop-oc"><span class="ms-oc %s">%s</span></div>' % (e(st.get("tone")), e(st["label"])) + special
@@ -215,7 +218,7 @@ class MapPage(MapPageTemplate):
         if f in ("shop", "restaurant"):
             return p.get("kind") == f
         if f == "special":
-            return bool(p.get("special")) or any(it.get("special") for it in p.get("items") or [])
+            return bool(fmt.special(p)) or any(it.get("special") and not fmt.over(it.get("ends")) for it in p.get("items") or [])
         if f == "fresh":
             return (p.get("fresh") or 0) > 0
         if f == "saved":

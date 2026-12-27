@@ -1,0 +1,72 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ms-page ">
+<div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">🏘️</span><p>Walking over…</p></div>
+
+      <div class="ms-empty" anvil:name="locked_box"><span class="big" aria-hidden="true">🔒</span><h1>We couldn't open that street</h1>
+        <p class="muted">Only the association itself can. Check your connection, or sign in with its account.</p><a class="ms-btn teal" href="#association">Back</a></div>
+
+      <div anvil:name="pitch">
+        <div class="nd-split ms2-pitch"><div>
+          <h1 class="page-h1">Bring your whole street together.</h1>
+          <p class="ask-lead">For merchants' associations. Send your shops one link. They join by themselves, and leave when they like.</p>
+          <ul class="sp2-why"><li>See which shops are active, and today's specials along the street.</li>
+            <li>Get last week's visits for all shops together. Nobody sees a neighbour's numbers, and you don't either.</li>
+            <li>Make a winter market walk, a terrace walk or a food walk on the map.</li>
+            <li>Give people one stamp card for the whole street.</li></ul>
+          <div class="row mt"><anvil-component type="Button" name="start_button" prop:text="Start our street, free" prop:role='["ms-btn", "teal", "lg"]'></anvil-component></div></div>
+          <div><p class="lh-tag">Example, invented numbers</p><h2>Visits counted, Example Street</h2>
+            <anvil-component type="MonShop.Components.WeekBars" name="example_bars"></anvil-component></div></div>
+      </div>
+
+      <div class="ms2-form" anvil:name="form_box"><h1 class="page-h1">Your street's page</h1>
+        <label class="ms-field"><span class="lbl">Street or association</span><anvil-component type="TextBox" name="name_box" prop:placeholder="e.g. Rue Example merchants" prop:role='["ms-input", "big"]'></anvil-component></label>
+        <label class="ms-field"><span class="lbl">City</span><anvil-component type="TextBox" name="city_box" prop:placeholder="e.g. Montréal" prop:role='["ms-input"]'></anvil-component></label>
+        <label class="ms-field"><span class="lbl">One sentence for shoppers <span class="faint">(optional)</span></span><anvil-component type="TextArea" name="about_box" prop:role='["ms-textarea"]'></anvil-component></label>
+        <div class="row"><anvil-component type="Button" name="save_button" prop:text="Make our page" prop:role='["ms-btn", "teal", "lg"]'></anvil-component><anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["ms-btn", "ghost"]'></anvil-component><anvil-component type="Button" name="close_button" prop:text="Close this street for good" prop:role='["ms-link", "quiet", "small"]'></anvil-component></div></div>
+
+      <div anvil:name="dash">
+        <anvil-component type="RepeatingPanel" name="switch_panel" prop:item_template="MonShop.Items.Chip" prop:role='["ms-chips"]'></anvil-component>
+        <div class="sk-head"><div><h1 class="page-h1 nm" anvil:dom-node="title"></h1><p class="ms2-strong" anvil:dom-node="sub"></p></div>
+          <div class="row"><a class="ms-btn ghost sm" anvil:name="public_link">👀 Public page</a>
+            <a class="ms-btn ghost sm" anvil:name="report_link">🖨️ Board report <span class="pack-tag" anvil:dom-node="report_tag"></span></a>
+            <anvil-component type="Button" name="edit_button" prop:text="Edit" prop:role='["ms-link", "quiet", "small"]'></anvil-component></div></div>
+        <div class="sk-status pending" anvil:name="wait_note"><span class="i" aria-hidden="true">⏳</span><div anvil:dom-node="wait_text"></div></div>
+
+        <section class="ms2-invite"><div class="grow"><h2>Your link for shops</h2>
+            <p class="inv-text" anvil:dom-node="link"></p>
+            <div class="row"><anvil-component type="Button" name="copy_button" prop:text="Copy the link" prop:role='["ms-btn", "teal", "sm"]'></anvil-component><anvil-component type="Button" name="qr_button" prop:text="QR code" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component><anvil-component type="Button" name="code_button" prop:text="Make a new link" prop:role='["ms-link", "quiet", "small"]'></anvil-component></div></div>
+          <div class="ms2-qr" anvil:dom-node="qr"></div></section>
+
+        <p class="muted" anvil:dom-node="week_none"></p>
+        <section class="ms2-sec" anvil:name="week_sec"><h2 anvil:dom-node="week_t"></h2>
+          <dl class="ms2-nums"><div><dt>Visits counted</dt><dd anvil:dom-node="w_counted"></dd></div><div><dt>Visits to shop pages</dt><dd anvil:dom-node="w_pages"></dd></div>
+            <div><dt>Shops that posted</dt><dd anvil:dom-node="w_active"></dd></div><div><dt>New posts</dt><dd anvil:dom-node="w_posts"></dd></div></dl>
+          <p class="small muted" anvil:dom-node="week_why"></p><p class="ms2-strong" anvil:dom-node="top"></p>
+          <anvil-component type="MonShop.Components.WeekBars" name="bars"></anvil-component>
+          <anvil-component type="Button" name="more_button" prop:text="See the weeks before" prop:role='["ms-link", "quiet", "small"]'></anvil-component></section>
+
+        <section class="ms2-sec" anvil:name="member_sec"><h2>Your shops</h2><anvil-component type="RepeatingPanel" name="member_panel" prop:item_template="MonShop.Items.MemberRow"></anvil-component></section>
+
+        <section class="ms2-sec"><h2>🚶 Walks</h2>
+          <p class="muted">A route past your shops for a season. Shops join it themselves, and we put them in walking order.</p>
+          <anvil-component type="RepeatingPanel" name="trail_panel" prop:item_template="MonShop.Items.TrailAdmin"></anvil-component><p class="small muted" anvil:dom-node="trail_none">No walk yet.</p>
+          <anvil-component type="Button" name="trail_button" prop:text="Plan a walk" prop:role='["ms-btn", "ghost"]'></anvil-component></section>
+
+        <section class="ms2-sec"><h2>🎁 One stamp card for the street <span class="pack-tag" anvil:dom-node="card_tag"></span></h2>
+          <p class="muted">A visit counts when the shopkeeper taps the person's pass on their own screen. A screenshot doesn't work, and one shop is one stamp.</p>
+          <p class="ms2-strong" anvil:dom-node="card_line"></p>
+          <div class="reg-card"><div class="reg-dots" aria-hidden="true" anvil:dom-node="dots"></div><b anvil:dom-node="card_text"></b></div>
+          <div class="plan-dates"><label>Different shops<input type="number" min="2" max="10" class="ms-time" anvil:dom-node="need" anvil:on-dom:input="self.need_change"></label>
+            <label class="ms2-wide">What they get<anvil-component type="TextBox" name="perk_box" prop:placeholder="e.g. a free hot chocolate" prop:role='["ms-input"]'></anvil-component></label>
+            <label>How many you give away<input type="number" min="1" max="5000" class="ms-time" anvil:dom-node="limit"></label>
+            <label>Last day<input type="date" class="ms-time" anvil:dom-node="until"></label>
+            <label class="ms2-wide">Where they pick it up<anvil-component type="DropDown" name="where_drop" prop:role='["ms-input"]'></anvil-component></label></div>
+          <div class="row mt"><anvil-component type="Button" name="card_button" prop:text="Save the card" prop:role='["ms-btn", "sun"]'></anvil-component><anvil-component type="Button" name="stop_button" prop:text="Stop the card" prop:role='["ms-link", "quiet", "small"]'></anvil-component></div>
+          <p class="small muted mt">A full card can be picked up until 14 days after the last day. Once people collect, you can only make it easier.</p></section>
+
+        <p class="small muted ms2-fine">You see what anyone sees, plus totals for all shops together. Shops are never told a neighbour's numbers, and we never tell you who the visitors are.</p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

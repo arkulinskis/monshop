@@ -50,6 +50,8 @@ class Shell(ShellTemplate):
             else:
                 state.set_attr(link, "aria-current", None)
         self._dot(self.dom_nodes["ask_dot"], (me or {}).get("asks_new"), "new answers")
+        self._dot(self.dom_nodes["saved_dot"], (me or {}).get("follow_new"), "shops you follow posted")
+        self.menu_street.visible = bool(me and me.get("streets"))
         self._dot(self.dom_nodes["sell_dot"], (me or {}).get("asks_waiting"), "questions waiting")
         self.menu_pack.visible = bool(me and me.get("places") and lifetime.gate_on())
         if me:

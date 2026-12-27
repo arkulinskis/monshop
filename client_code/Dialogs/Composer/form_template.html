@@ -12,7 +12,9 @@
     <anvil-component type="RepeatingPanel" name="units_panel" prop:item_template="MonShop.Items.Chip" prop:role='["ms-chips", "units"]'></anvil-component>
     <div class="cmp-special">
       <anvil-component type="CheckBox" name="special_box" prop:text="✨ Special / just in" prop:role='["ms-check"]'></anvil-component>
-      <span class="small muted">Gets a sparkle on the map and a spot at the top of your shelf.</span>
+      <span class="small muted">Gets a sparkle on the map.</span>
+      <anvil-component type="CheckBox" name="today_box" prop:text="🌙 Only today" prop:role='["ms-check"]'></anvil-component>
+      <span class="small muted">It comes off by itself when you close.</span>
     </div>
     <details class="cmp-note" anvil:dom-node="note_part"><summary class="small">＋ Add a note</summary>
       <anvil-component type="TextArea" name="note_box" prop:placeholder="Sizes, flavours, 'only 3 left'…" prop:role='["ms-textarea"]'></anvil-component>

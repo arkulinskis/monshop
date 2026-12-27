@@ -14,7 +14,8 @@ class Saved(SavedTemplate):
         super().__init__(**properties)
         self._shown = False
         self.list_panel.add_event_handler("x-remove", self._remove)
-        self.joined_box.visible = False
+        self.list_panel.add_event_handler("x-follow", self._followed)
+        self.joined_box.visible = self.news_box.visible = self.cards_box.visible = self.mail_box.visible = False
         self._states(None)
 
     def _states(self, which):
@@ -42,6 +43,43 @@ class Saved(SavedTemplate):
         self.places = res.get("places") or []
         self.list_panel.items = self.places
         self._states("list" if self.places else "empty")
+        self._render_extras(res)
+
+    def _render_extras(self, res):
+        """Notes from shops you follow, your street stamp cards, and the switch for the daily email."""
+        news, cards, self.mail = res.get("news") or [], res.get("cards") or [], res.get("mail") or {}
+        self.news_box.visible, self.news_panel.items = bool(news), news
+        self.cards_box.visible, self.cards_panel.items = bool(cards), cards
+        self._render_mail()
+        me = state.me()
+        if me and me.get("follow_new"):
+            me["follow_new"] = 0
+            state.redraw_shell()
+
+    def _render_mail(self):
+        self.mail_box.visible = any(p.get("follow") for p in self.places) or bool(self.mail.get("on"))
+        self.mail_on.checked = bool(self.mail.get("on"))
+        state.text(self.dom_nodes["mail_text"], ("On. It goes to %s. Every email has a link that stops it with one click." if self.mail.get("on")
+                   else "Off. If you switch it on, it goes to %s.") % (self.mail.get("email") or "your address"))
+
+    def _followed(self, on, name, **event_args):
+        self._render_mail()
+        state.toast(("🔔 You'll see %s here when they post." % name) if on else "No more notes from %s." % name, "ok" if on else None)
+
+    @handle("mail_on", "change")
+    def mail_on_change(self, **event_args):
+        res = state.call("set_follow_mail", bool(self.mail_on.checked))
+        if res is not state.FAIL:
+            self.mail = res
+            state.toast("One email a day at most, only when a shop you follow posts." if res["on"] else "No more emails.", "ok")
+        self._render_mail()
+
+    @handle("mail_look", "click")
+    def mail_look_click(self, **event_args):
+        res = state.call("follow_preview")
+        if res is not state.FAIL:
+            alert("Nothing new from your shops in the last three days, so no email would go out today." if res["empty"]
+                  else "%s\n\n%s" % (res["subject"], res["text"]), title="Today's email", buttons=[("Close", None)], role="app-dialog")
 
     def _render_joined(self, joined):
         d = self.dom_nodes

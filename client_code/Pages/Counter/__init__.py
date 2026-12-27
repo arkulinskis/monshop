@@ -21,6 +21,7 @@ class Counter(CounterTemplate):
         state.live(self.news)
         self.pass_panel.add_event_handler("x-count", self._count)
         self.pass_panel.add_event_handler("x-give", self._give)
+        self.pass_panel.add_event_handler("x-perk", self._perk)
 
     @handle("", "show")
     def form_show(self, **event_args):
@@ -55,15 +56,15 @@ class Counter(CounterTemplate):
         state.text(d["word"], "%s %s" % (res["word"]["emoji"], res["word"]["word"]))
         if self.news.text.startswith("No connection"):
             self.news.text = ""
-        key = repr([(p["id"], p["code"], p["counted"], p["card"]) for p in res["passes"]])
+        key = repr([(p["id"], p["code"], p["counted"], p["card"], p.get("perks")) for p in res["passes"]])
         if key != self._last:  # redraw only on a change, so a finger never loses its button
             self._last = key
             self.pass_panel.items = res["passes"]
         self.empty_box.visible = not res["passes"]
 
-    def _act(self, fn, m):
+    def _act(self, fn, m, *more):
         self._busy = True
-        res = state.call(fn, self.place_id, m["id"], m["code"])
+        res = state.call(fn, self.place_id, m["id"], m["code"], *more)
         self._busy = False
         if res is not state.FAIL:
             self._draw(res)
@@ -81,11 +82,21 @@ class Counter(CounterTemplate):
             state.confetti(["🎁", "🎉", "✨"])
         else:
             self.news.text = "Counted. Give %s 5%% off." % m["name"]
+        for s in r.get("street") or []:
+            if s["full"]:
+                self.news.text += " Their %s card is full: %s." % (s["name"], s["perk"])
+                state.confetti(["🏘️", "🎁", "✨"])
+            else:
+                self.news.text += " %s card: %d of %d shops." % (s["name"], min(s["n"], s["need"]), s["need"])
 
     def _give(self, m, **event_args):
         res = self._act("give_reward", m)
         if res is not state.FAIL:
             self.news.text = "Given to %s: %s" % (m["name"], res["given"])
+
+    def _perk(self, m, perk, **event_args):
+        if self._act("give_street_perk", m, perk["id"]) is not state.FAIL:
+            self.news.text = "Given to %s: %s (%s)" % (m["name"], perk["perk"], perk["street"])
 
     @handle("retry_button", "click")
     def retry_button_click(self, **event_args):

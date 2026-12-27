@@ -15,7 +15,8 @@ class ShelfItem(ShelfItemTemplate):
         self.tile.show(it, self.item.get("currency"))
         state.text(d["title"], title)
         state.text(d["sub"], "%s · %s" % (fmt.price_text(it, self.item.get("currency")) or "No price", fmt.ago(it.get("created")))
-                   + ((" · opened %d×" % it["taps"]) if it.get("taps") else ""))
+                   + ((" · opened %d×" % it["taps"]) if it.get("taps") else "")
+                   + (" · over, shoppers don't see it" if it.get("ended") else " · only today" if it.get("only_today") else ""))
         for btn, key, label in ((self.pin_button, "pinned", "Pin to top"), (self.special_button, "special", "Special"),
                                 (self.sold_button, "sold_out", "Sold out")):
             on = bool(it.get(key))

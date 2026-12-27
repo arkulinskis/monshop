@@ -66,6 +66,21 @@
             <p class="muted">When shoppers tap "I want them on MonShop" on a grey pin, the place shows up here with a ready-made invite.</p></div>
         </div>
 
+        <div anvil:name="streets_tab">
+          <p class="muted">A merchants' association gets a public page, walks and a stamp card once you say yes. Check that the person really speaks for the street.</p>
+          <anvil-component type="RepeatingPanel" name="street_panel" prop:item_template="MonShop.Items.AdminStreetRow"></anvil-component>
+          <div class="ms-empty" anvil:name="street_empty"><span class="big" aria-hidden="true">🏘️</span><h2>No associations yet</h2></div>
+        </div>
+
+        <div anvil:name="sponsor_tab">
+          <label class="ad-toggle" anvil:name="sponsor_label"><span class="e" aria-hidden="true">📣</span>
+            <span class="grow"><b>One Sponsored place on the Fresh page</b><br><span class="small muted" anvil:dom-node="sub_sponsor"></span></span>
+            <anvil-component type="CheckBox" name="sponsor_on" prop:role='["ms-switch"]'></anvil-component></label>
+          <p class="muted ms2-m">A run is 7 days, always marked “Sponsored”, only while the shop is open and has a special, and only within 3 km. It never changes the order of posts, the search or the map. The app takes no money for it.</p>
+          <anvil-component type="RepeatingPanel" name="sponsor_panel" prop:item_template="MonShop.Items.AdminSponsorRow"></anvil-component>
+          <div class="ms-empty" anvil:name="sponsor_empty"><span class="big" aria-hidden="true">📣</span><h2>Nobody asked yet</h2></div>
+        </div>
+
         <div anvil:name="demo_tab">
           <div class="ms-card">
             <h2 class="card-h">🧪 Demo street (Old Riga)</h2>

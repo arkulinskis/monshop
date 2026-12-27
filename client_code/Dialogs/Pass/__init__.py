@@ -25,10 +25,15 @@ class Pass(PassTemplate):
         state.text(d["code"], res.get("code") or "")
         if p.get("is_demo"):
             state.text(d["note"], "This is a demo shop, so the pass is only an example.")
-        self._draw(bool(res.get("counted")), res.get("card"))
+        self._draw(bool(res.get("counted")), res.get("card"), res.get("street"))
 
-    def _draw(self, counted, card):
+    def _draw(self, counted, card, street=None):
         d = self.dom_nodes
+        state.text(d["street"], " ".join(
+            "🏘️ %s card: %s" % (s["name"], ("full. Ask for: %s." % s["perk"]) if s["done"] and not s["given"] else
+                                "done, thank you." if s["given"] else "%d of %d shops to: %s." % (min(s["n"], s["need"]), s["need"], s["perk"]))
+            for s in street or []))
+        state.show(d["street"], bool(street))
         state.text(d["ok"], "✓ Visit counted today" if counted else "")
         state.show(d["ok"], counted)
         self.card_box.visible = bool(card)
@@ -53,7 +58,7 @@ class Pass(PassTemplate):
             state.text(d["note"], "This pass was opened again somewhere else, so this copy has ended. Close it and open it again.")
             state.text(d["code"], "----")
             return
-        self._draw(res["counted"], res["card"])
+        self._draw(res["counted"], res["card"], res.get("street"))
 
     def _stop(self):
         if self._timer is not None:

@@ -31,7 +31,10 @@ class ItemView(ItemViewTemplate):
         state.show(d["no_price"], not price)
         state.text(d["note"], it.get("note") or "")
         state.show(d["note"], bool(it.get("note")))
-        state.text(d["posted"], "Posted " + fmt.ago(it.get("created")))
+        fmt.photo_age(d["posted"], it)
+        at = it.get("ends_at") or ""
+        state.text(d["pill_today"], "Only today" + (", until " + at if at else ""))
+        state.show(d["pill_today"], bool(it.get("only_today")))
         state.text(d["shop_emoji"], p.get("emoji") or "🛍️")
         state.text(d["shop_name"], p.get("name") or "")
         dist = (" · %s away" % fmt.fmt_km(p.get("dist"))) if p.get("dist") is not None else ""

@@ -64,10 +64,11 @@
             </label>
             <div class="row sk-gal-row">
               <label class="sk-gal ms-btn ghost sm"><input type="file" accept="image/*" anvil:dom-node="gal_input">🖼️ Pick from gallery</label>
+              <anvil-component type="Button" name="link_button" prop:text="📱 Post without signing in" prop:role='["ms-link", "teal-t"]'></anvil-component>
             </div>
             <div class="sk-line">
               <h2>✨ On the board today</h2>
-              <div class="sk-sp-now" anvil:name="special_now"><div class="grow">
+              <div class="sk-sp-now" anvil:name="special_now" data-ends-box><div class="grow">
                 <div class="s-t nm" anvil:dom-node="special_text"></div>
                 <div class="small muted" anvil:dom-node="special_until"></div></div>
                 <anvil-component type="Button" name="clear_button" prop:text="Clear" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component></div>
@@ -105,6 +106,20 @@
             <anvil-component type="RepeatingPanel" name="held_panel" prop:item_template="MonShop.Items.HeldRow"></anvil-component></div>
         </section>
 
+        <section class="ms2-sec" anvil:name="street_sec">
+          <h2>🏘️ Your street</h2>
+          <anvil-component type="RepeatingPanel" name="street_panel" prop:item_template="MonShop.Items.StreetIn"></anvil-component>
+          <a class="ms-btn ghost sm" anvil:name="join_link">Finish joining your street</a>
+        </section>
+
+        <section class="ms2-sec" anvil:name="sponsor_sec">
+          <h2>📣 The Sponsored place</h2>
+          <p class="muted">One special at the top of the Fresh page for 7 days, always marked “Sponsored”, only while you're open and only for people within 3 km. It never changes the order of posts, the search or the map.</p>
+          <p class="ms2-strong" anvil:dom-node="sponsor_text"></p>
+          <div class="row"><anvil-component type="Button" name="sponsor_button" prop:text="Ask for 7 days" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
+            <anvil-component type="Button" name="sponsor_stop" prop:text="Stop it now" prop:role='["ms-link", "quiet", "small"]'></anvil-component></div>
+        </section>
+
         <nav class="sk-doors" aria-label="Shop tools">
           <a anvil:name="counter_link"><span class="e" aria-hidden="true">🛎️</span><span><b>Counter</b><br><span class="small">Leave it open by the till. Passes show up, you tap.</span></span></a>
           <a anvil:name="plan_link"><span class="e" aria-hidden="true">🗓️</span><span><b>Set it once</b><br><span class="small">Days off, a week of specials, a card for regulars.</span></span></a>
@@ -113,6 +128,7 @@
 
         <div class="ms-section-title"><h2 anvil:dom-node="top_title">Your top 20</h2>
           <span class="small muted" anvil:dom-node="top_count"></span></div>
+        <p class="ms2-oldnote" anvil:dom-node="old_note"></p>
         <div class="sk-meter" role="progressbar" aria-label="How full your shelf is" anvil:dom-node="meter"><i anvil:dom-node="meter_fill"></i></div>
         <anvil-component type="RepeatingPanel" name="shelf_panel" prop:item_template="MonShop.Items.ShelfItem" prop:role='["sk-shelf"]'></anvil-component>
         <div class="ms-empty" anvil:name="shelf_empty"><span class="big" aria-hidden="true">📸</span><h2>Your shelf is empty</h2>
@@ -124,6 +140,7 @@
           <h2>How it's going</h2>
           <dl>
             <div><dt anvil:dom-node="st_members_l">Members</dt><dd anvil:dom-node="st_members"></dd></div>
+            <div><dt>People following your posts</dt><dd anvil:dom-node="st_follow"></dd></div>
             <div><dt>Visits counted this week</dt><dd anvil:dom-node="st_counted"></dd></div>
             <div><dt>Passes opened this week</dt><dd anvil:dom-node="st_week"></dd></div>
             <div><dt>Passes opened, all time</dt><dd anvil:dom-node="st_passes"></dd></div>

@@ -27,12 +27,11 @@ class PlaceCard(PlaceCardTemplate):
         state.text(d["fresh"], (" · %d new" % p["fresh"]) if p.get("fresh") else "")
         fmt.open_pill(d["oc"], p)
         state.show(d["demo"], bool(p.get("is_demo")))
-        state.text(d["special"], ("✨ " + p["special"]) if p.get("special") else "")
-        state.show(d["special"], bool(p.get("special")))
+        fmt.set_special(d["special"], p)
         state.show(d["saved"], bool(p.get("saved")))
         hit_ids = self.item.get("hits") or []
         items = {it["id"]: it for it in p.get("items") or []}
-        rows = [{"it": items[i], "query": q, "currency": p.get("currency")} for i in hit_ids[:3] if i in items]
+        rows = [{"it": items[i], "query": q, "currency": p.get("currency")} for i in hit_ids[:3] if i in items and not fmt.over(items[i].get("ends"))]
         self.hits_panel.items = rows
         self.hits_box.visible = bool(rows)
         state.text(d["more"], "+%d more" % (len(hit_ids) - 3) if len(hit_ids) > 3 else "")

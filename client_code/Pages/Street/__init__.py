@@ -78,8 +78,7 @@ class Street(StreetTemplate):
         state.text(d["name"], p["name"])
         state.text(d["meta"], "%s · %s · %d of %d" % (fmt.cat_line(p), fmt.fmt_km(p.get("dist")), i + 1, len(self.walk)))
         fmt.open_pill(d["oc"], p)
-        state.text(d["special"], ("✨ " + p["special"]) if p.get("special") else "")
-        state.show(d["special"], bool(p.get("special")))
+        fmt.set_special(d["special"], p)
         state.set_attr(self.go_link, "href", "#shop/%s" % p["id"])
         self.prev_button.enabled = i > 0
         self.next_button.enabled = i < len(self.walk) - 1

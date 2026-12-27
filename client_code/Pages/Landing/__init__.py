@@ -27,6 +27,8 @@ class Landing(LandingTemplate):
             state.text(self.dom_nodes["pack_text"], "A stamp card for your regulars and specials that change by themselves: "
                        "$%d once, no subscription." % int(lifetime.status().get("price") or 0))
         self.scene.show_example()
+        if state.call("sponsor_is_on", quiet=True) is True:  # never promise what isn't true
+            state.text(self.dom_nodes["ads_line"], "One place on the Fresh page can be sponsored, and it always says so.")
 
     def _focused(self, i):
         s, d = window.msStreet.example.shops[i], self.dom_nodes

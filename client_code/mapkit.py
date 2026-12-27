@@ -13,8 +13,11 @@ ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStre
 
 def pin_html(place, dim=False, pending=False):
   badges = ""
-  if place.get("special"):
-    badges += '<span class="badge">✨</span>'
+  if place.get("num"):
+    badges += '<span class="badge ms2-num">%d</span>' % place["num"]
+  elif fmt.special(place):
+    ends = ' data-ends="%s"' % fmt.iso(place["special_until"]) if place.get("special_until") else ""
+    badges += '<span class="badge"%s>✨</span>' % ends
   if place.get("saved"):
     badges += '<span class="badge saved">5%</span>'
   cls = "restaurant" if place.get("kind") == "restaurant" else "shop"
@@ -145,6 +148,13 @@ class MapView(object):
       icon = L.divIcon({"className": "ms-pin-wrap", "html": '<div class="ms-me-dot"></div>',
                         "iconSize": [18, 18], "iconAnchor": [9, 9]})
       L.marker([lat, lng], {"icon": icon, "interactive": False, "zIndexOffset": -100}).addTo(self.layer("me"))
+    self.when_ready(go)
+
+  def line(self, points):
+    """A dashed walking line through the points (Pages/Trail)."""
+    def go():
+      window.L.polyline([[a, b] for a, b in points], {"color": "#0A5F57", "weight": 4, "opacity": .85, "dashArray": "2 9",
+                                                      "lineCap": "round", "interactive": False}).addTo(self.layer("line"))
     self.when_ready(go)
 
   def highlight(self, place_id, on=True):

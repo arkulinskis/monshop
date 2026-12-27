@@ -1,0 +1,24 @@
+<anvil-form layout="MonShop.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ms-page ">
+<div class="ms-empty" anvil:name="loading_box"><span class="big" aria-hidden="true">🏘️</span><p>Walking over…</p></div>
+
+      <div class="ms-empty" anvil:name="closed_box"><span class="big" aria-hidden="true">🚶</span><h1>This walk isn't open</h1>
+        <p class="muted">It may be over, or not ready yet.</p><a class="ms-btn" href="#map">Back to the map</a></div>
+      <div anvil:name="body">
+        <p class="demo-note" anvil:name="demo_note">🧪 An example walk past demo shops with invented names.</p>
+        <p class="demo-note" anvil:name="preview_note">Only you see this. Open it to everyone on your street's page.</p>
+        <div class="ms2-walk">
+          <div><h1 class="page-h1" anvil:dom-node="title"></h1>
+            <p class="ask-lead" anvil:dom-node="about"></p>
+            <p class="ms2-strong" anvil:dom-node="meta"></p>
+            <anvil-component type="RepeatingPanel" name="stop_panel" prop:item_template="MonShop.Items.StopRow"></anvil-component>
+            <div class="row mt"><a class="ms-btn" target="_blank" rel="noopener" anvil:dom-node="way">🧭 Walk it</a>
+              <anvil-component type="Button" name="share_button" prop:text="🔗 Copy the link" prop:role='["ms-btn", "ghost"]'></anvil-component></div>
+            <p class="mt"><a class="ms2-by" anvil:name="street_link"><span anvil:dom-node="by"></span></a></p></div>
+          <div class="ms2-walk-map"><anvil-component type="MonShop.Components.MapView" name="map_view"></anvil-component></div>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

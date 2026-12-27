@@ -20,6 +20,7 @@
           <anvil-component type="Label" name="radius_label" prop:role='["inline"]'></anvil-component>
         </div>
         <div class="mp-list">
+          <anvil-component type="RepeatingPanel" name="trail_panel" prop:item_template="MonShop.Items.TrailLink"></anvil-component>
           <anvil-component type="RepeatingPanel" name="list_panel" prop:item_template="MonShop.Items.PlaceCard" prop:role='["mp-cards"]'></anvil-component>
           <div class="ms-empty" anvil:name="nomatch_box">
             <span class="big" aria-hidden="true">🤷</span>

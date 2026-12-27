@@ -9,6 +9,9 @@
     #sell/<id>/counter     passes open right now    #sell/<id>/plan       days off, week of specials, regulars card
     #ask[/words]           ask the shops nearby     #ask/to/<id>          ask one shop
     #street                the street in 3D         #admin                admin front desk
+    #association[/<id>]    a merchants' association: what it is, or its dashboard     #association/<id>/report  to print
+    #join/<code>           a shop joins an association      #streets/<id>  an association's public page
+    #trail/<id>            a seasonal walk on the map       #shop/<id>/ask  a shop's page, at the question box
 A claim opened while signed out shows the shopkeeper pitch and is remembered (browser storage "claim") until the
 person has signed in. Every shop also has a plain web page outside the app: /s/<id> (server_code/shop_pages.py).
 The bare address opens #welcome for visitors and #map for signed-in people. Unknown addresses open the map.
@@ -55,7 +58,22 @@ def _pick(parts):
         return Street, {}, "map", "", "Walk down the street · MonShop"
     if head == "shop" and arg:
         from .Pages.Shop import Shop
-        return Shop, {"place_id": arg}, "map", "", APP_NAME
+        return Shop, {"place_id": arg, "ask": "ask" in parts[2:]}, "map", "", APP_NAME
+    if head == "association":
+        if arg and len(parts) > 2 and parts[2] == "report":
+            from .Pages.Report import Report
+            return Report, {"street_id": arg}, "sell", "", "Street report · MonShop"
+        from .Pages.Association import Association
+        return Association, {"street_id": arg}, "sell", "", "Your street · MonShop"
+    if head == "join" and arg:
+        from .Pages.Join import Join
+        return Join, {"code": arg}, "sell", "", "Join your street · MonShop"
+    if head == "streets" and arg:
+        from .Pages.StreetPage import StreetPage
+        return StreetPage, {"street_id": arg}, "map", "", "Street · MonShop"
+    if head == "trail" and arg:
+        from .Pages.Trail import Trail
+        return Trail, {"trail_id": arg}, "map", "", "A walk · MonShop"
     if head == "saved":
         from .Pages.Saved import Saved
         return Saved, {}, "saved", "", "Saved & 5% off · MonShop"

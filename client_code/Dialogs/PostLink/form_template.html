@@ -1,0 +1,15 @@
+<div class="ui ms-dlg inv">
+  <h2 class="dlg-h">Post without signing in</h2>
+  <p>A private page just for your shop: photo, price, send. Put it on your phone's home screen, or on the phone of the person who opens the shop.</p>
+  <p class="ms2-strong" anvil:dom-node="status"></p>
+  <div class="inv-in" anvil:name="new_box">
+    <div class="inv-qr" anvil:dom-node="qr"></div>
+    <div><p class="inv-how">Scan it with the phone you post from, then choose “Add to Home screen” in that phone's browser menu.</p>
+      <p class="inv-text" anvil:dom-node="url"></p>
+      <anvil-component type="Button" name="copy_button" prop:text="Copy the link" prop:role='["ms-btn", "ghost", "sm"]'></anvil-component>
+      <p class="small muted mt">We show this link once. Whoever has it can post to your shelf, and nothing else. Lost the phone? End it here.</p></div>
+  </div>
+  <div class="row mt dlg-acts">
+    <anvil-component type="Button" name="end_button" prop:text="End the link" prop:role='["ms-link", "quiet", "small"]'></anvil-component><anvil-component type="Button" name="close_button" prop:text="Close" prop:role='["ms-btn", "ghost"]'></anvil-component><anvil-component type="Button" name="make_button" prop:text="Make my link" prop:role='["ms-btn", "teal"]'></anvil-component>
+  </div>
+</div>

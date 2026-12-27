@@ -308,7 +308,7 @@ window.ms = (function () {
         ctx.fillStyle = '#211C33';
         for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect(qx + (c + 4) * cell, qy + (r + 4) * cell, cell, cell);
         ctx.font = font(800, 46); ctx.fillStyle = '#211C33';
-        ctx.fillText('Scan to bookmark us', W / 2, qy + qs + 110);
+        ctx.fillText(o.scan || 'Point your phone camera here', W / 2, qy + qs + 110);
         ctx.font = font(600, 38); ctx.fillStyle = '#5B5670';
         ctx.fillText(o.short || o.url, W / 2, qy + qs + 170);
         var img = new Image();
@@ -331,8 +331,27 @@ window.ms = (function () {
     });
   }
 
+  /* ---------------------------------------------------------------- things that end ("until we close", "only today")
+     <x data-ends="2026-12-26T23:00:00Z" data-at="18:00"> leaves the page at that moment (its [data-ends-box] parent does,
+     if there is one); a .ms-left inside says "until 18:00", then "42 min left". Also after the phone slept or Back. */
+  function tick() {
+    var now = Date.now();
+    document.querySelectorAll('[data-ends]').forEach(function (n) {
+      var left = Date.parse(n.getAttribute('data-ends')) - now;
+      if (isNaN(left)) return;
+      if (left <= 0) { n.removeAttribute('data-ends'); (n.closest('[data-ends-box]') || n).style.display = 'none'; return; }
+      n.querySelectorAll('.ms-left').forEach(function (s) {
+        var t = left < 3600000 ? Math.ceil(left / 60000) + ' min left' : 'until ' + (n.getAttribute('data-at') || '');
+        if (s.textContent !== t) s.textContent = t;
+      });
+    });
+  }
+  setInterval(tick, 5000);
+  ['pageshow', 'focus'].forEach(function (e) { window.addEventListener(e, tick); });
+  document.addEventListener('visibilitychange', tick);
+
   return {
-    prepareImage: prepareImage, fileOf: fileOf, setIndex: setIndex, search: search, highlight: highlight,
+    tick: tick, prepareImage: prepareImage, fileOf: fileOf, setIndex: setIndex, search: search, highlight: highlight,
     toast: toast, confetti: confetti, copy: copy, liveClock: liveClock, store: store, scrollTo: scrollTo, fold: fold,
     loadScript: loadScript, qrSvg: qrSvg, posterPng: posterPng
   };

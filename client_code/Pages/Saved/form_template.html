@@ -8,6 +8,10 @@
           <h2 class="sv-joined-h"><span aria-hidden="true">🎉</span> <span anvil:dom-node="joined_title"></span></h2>
           <div class="sv-joined-list" anvil:dom-node="joined_list"></div>
         </div>
+        <section class="ms2-news" anvil:name="news_box"><h2>🔔 New from shops you follow</h2>
+          <anvil-component type="RepeatingPanel" name="news_panel" prop:item_template="MonShop.Items.NewsRow"></anvil-component></section>
+        <section class="ms2-news" anvil:name="cards_box"><h2>🏘️ Your street cards</h2>
+          <anvil-component type="RepeatingPanel" name="cards_panel" prop:item_template="MonShop.Items.StreetCard"></anvil-component></section>
         <div class="ms-card center sv-join" anvil:name="join_box">
           <div class="sv-join-e" aria-hidden="true">🔖</div>
           <h2>Your regular spots, with 5% off</h2>
@@ -16,6 +20,10 @@
           <div class="small muted mt">Just looking? <a href="#map">The map</a> works without an account.</div>
         </div>
         <anvil-component type="RepeatingPanel" name="list_panel" prop:item_template="MonShop.Items.SavedRow"></anvil-component>
+        <section class="ms2-mail" anvil:name="mail_box">
+          <anvil-component type="CheckBox" name="mail_on" prop:text="Also email me when a shop I follow posts, once a day at most" prop:role='["asks-on"]'></anvil-component>
+          <p class="small muted"><span anvil:dom-node="mail_text"></span> <anvil-component type="Button" name="mail_look" prop:text="Show me today's email" prop:role='["ms-link", "quiet", "small"]'></anvil-component></p>
+        </section>
         <div class="ms-empty" anvil:name="error_box"><span class="big" aria-hidden="true">📡</span><h2>Couldn't load your places</h2><p class="muted">Check your connection and try again.</p></div>
         <div class="ms-empty" anvil:name="empty_box"><span class="big" aria-hidden="true">🗺️</span><h2>No bookmarks yet</h2>
           <p class="muted">Open a shop on the map and tap 🔖 Bookmark. You'll get 5% off there from then on.</p>

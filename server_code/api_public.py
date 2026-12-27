@@ -71,7 +71,7 @@ def get_map_data(lat, lng, radius_km=4, tz=None):
     pd["n_items"] = len(its)
     pd["fresh"] = sum(1 for it in its if aware(it["created"]) and aware(it["created"]) > fresh_after)
     pd["items"] = [{"id": rid(it), "title": it["title"] or "", "note": (it["note"] or "")[:120], "price": it["price"],
-                    "unit": it["unit"] or "", "special": bool(it["is_special"]), "sold_out": bool(it["sold_out"])}
+                    "unit": it["unit"] or "", "special": bool(it["is_special"]), "sold_out": bool(it["sold_out"]), "ends": col(it, "ends")}
                    for it in its]
     pd["thumbs"] = [{"thumb": it["thumb"] or it["photo"], "emoji": it["emoji"] or "", "color": it["color"] or "g3"}
                     for it in its[:3]]

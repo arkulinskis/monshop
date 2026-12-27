@@ -1,5 +1,3 @@
-import datetime
-
 from anvil import *
 from anvil.js import window
 
@@ -8,7 +6,7 @@ from ... import catalog, fmt, photos, router, state
 from ...Components.Street3D import shop_json
 from ...pitch_words import WORDS
 
-SPECIAL_FOR = [("today", "Until tonight"), ("3d", "3 days"), ("week", "A week"), ("none", "Until I clear it")]
+SPECIAL_FOR = [("today", "Until we close"), ("3d", "3 days"), ("week", "A week"), ("none", "Until I clear it")]
 FLIP_TOAST = {"pinned": ("📌 Pinned to the top", "Unpinned"), "special": ("✨ Marked as special", "No longer special"),
               "sold_out": ("🚫 Marked sold out", "Back in stock")}
 
@@ -35,6 +33,7 @@ class Sell(SellTemplate):
         self.shelf_panel.add_event_handler("x-flip", self._flip)
         self.shelf_panel.add_event_handler("x-delete", self._delete_item)
         self.inbox_panel.add_event_handler("x-answer", self._answer)
+        self.street_panel.add_event_handler("x-street", self._street_changed)
         self.dom_nodes["cam_input"].addEventListener("change", self._picked)
         self.dom_nodes["gal_input"].addEventListener("change", self._picked)
         state.set_control_attr(self.special_box, "maxlength", "140")
@@ -153,6 +152,9 @@ class Sell(SellTemplate):
         state.text(n["st_week"], st["visits_week"])
         state.text(n["st_views"], st["views"])
         state.text(n["st_passes"], st["passes"])
+        state.text(n["st_follow"], d.get("followers") or 0)
+        self._render_street()
+        self._render_sponsor()
         state.text(n["council_text"], "%s shopkeeper ideas are being built right now, %s already shipped. Suggest the next "
                                       "one, or vote." % (d["council"]["building"], d["council"]["shipped"]))
         for link, page in ((self.counter_link, "counter"), (self.plan_link, "plan")):
@@ -246,9 +248,12 @@ class Sell(SellTemplate):
         self.special_now.visible = bool(p.get("special"))
         state.text(n["special_text"], p.get("special") or "")
         planned = p.get("special_src") == "week"
-        until = ("until " + fmt.fmt_when(p["special_until"])) if p.get("special_until") else "until you clear it"
-        state.text(n["special_until"], "From your week of specials. Type something else to show that instead." if planned
-                   else "Live on your page and map pin " + until)
+        until = "until you clear it"
+        if p.get("special_until"):
+            until = "until " + (p.get("special_at") or fmt.fmt_when(p["special_until"]))
+        state.text(n["special_until"], ("From your week of specials, %s. Type something else to show that instead." % until) if planned
+                   else "Live on your page and map pin %s." % until)
+        fmt.ends(n["special_text"], p.get("special_until") if p.get("special") else None, p.get("special_at"))
         self.clear_button.visible = not planned
         self.special_box.text = "" if planned else (p.get("special") or "")
         self._draw_until()
@@ -262,11 +267,7 @@ class Sell(SellTemplate):
         self._draw_until()
 
     def _special_hours(self):
-        k = self.special_for
-        if k == "today":
-            now = datetime.datetime.now()
-            return max(1.0, 24 - now.hour - now.minute / 60.0)
-        return {"3d": 72, "week": 168}.get(k)
+        return {"3d": 72, "week": 168}.get(self.special_for)
 
     @handle("special_box", "pressed_enter")
     def special_box_pressed_enter(self, **event_args):
@@ -277,12 +278,12 @@ class Sell(SellTemplate):
         text = (self.special_box.text or "").strip()
         if not text:
             return self.clear_button_click()
-        res = state.call("set_special", self.place_id, text, self._special_hours())
+        res = state.call("set_special", self.place_id, text, self._special_hours(), self.special_for == "today", state.tz())
         if res is not state.FAIL:
             self.place = res
             self._render_special()
             self._render_front()
-            state.toast("✨ Special is live.", "ok")
+            state.toast("✨ Special is live%s." % ((" until " + res["special_at"]) if res.get("special_at") else ""), "ok")
 
     @handle("clear_button", "click")
     def clear_button_click(self, **event_args):
@@ -384,6 +385,11 @@ class Sell(SellTemplate):
         mx = d["max_items"]
         state.text(n["top_title"], "Your top %d" % mx)
         state.text(n["top_count"], "%d / %d on your shelf" % (len(self.items), mx))
+        ages = [fmt.days_old(it.get("created")) for it in self.items if it.get("has_photo") and not it.get("ended")]
+        old = min(ages) if ages else 0
+        state.text(n["old_note"], ("Your newest photo is %d days old, and shoppers see that. One new photo puts you first again." % old)
+                   if old > 14 else "")
+        state.show(n["old_note"], old > 14)
         pct = min(100, int(100 * len(self.items) / mx))
         n["meter_fill"].style.width = "%d%%" % pct
         n["meter"].setAttribute("aria-valuenow", str(pct))
@@ -407,7 +413,7 @@ class Sell(SellTemplate):
         self._resort()
 
     def _resort(self):
-        self.items.sort(key=lambda it: (0 if it.get("pinned") else 1, 0 if it.get("special") else 1))
+        self.items.sort(key=lambda it: 0 if it.get("pinned") else 1)
         self._render_shelf()
 
     def _edit_item(self, iid=None, **event_args):
@@ -440,6 +446,61 @@ class Sell(SellTemplate):
             self.items = [x for x in self.items if x["id"] != iid]
             state.toast("Deleted.")
             self.render()
+
+    # ------------------------------------------------------------ posting from the home screen, the street, the Sponsored place
+    @handle("link_button", "click")
+    def link_button_click(self, **event_args):
+        from ...Dialogs.PostLink import PostLink
+        form = PostLink(place=self.place)
+        alert(form, buttons=[], role="app-dialog")
+        self.place = form.place
+
+    def _render_street(self):
+        rows = self.data.get("streets") or []
+        code = state.stored("join")  # they opened a street's link before they had a shop (Pages/Join)
+        self.join_link.visible = bool(code)
+        state.set_attr(self.join_link, "href", "#join/%s" % code)
+        self.street_sec.visible = bool(rows or code)
+        self.street_panel.items = [{"s": s, "pid": self.place_id} for s in rows]
+
+    def _street_changed(self, rows, **event_args):
+        self.data["streets"] = rows
+        self._render_street()
+
+    def _render_sponsor(self):
+        sp, n = self.data.get("sponsor"), self.dom_nodes
+        self.sponsor_sec.visible = bool(sp)
+        if not sp:
+            return
+        run = next(iter(sp["runs"]), None)
+        going = bool(run) and (run["status"] == "waiting" or (run["status"] == "running" and not run["over"]))
+        self.sponsor_button.visible = sp["on"] and not going
+        self.sponsor_stop.visible = going
+        self.sponsor_stop.text = "Take it back" if run and run["status"] == "waiting" else "Stop it now"
+        line = ""
+        if run and run["status"] == "waiting":
+            line = "Waiting for a person at MonShop to look at it."
+        elif run and run["status"] == "declined":
+            line = "Your last request was not taken."
+        elif run:
+            line = ("%s. Shown %d times, opened %d times. You counted %d visits in those days, whoever came, and %d in the same time before."
+                    % (("Running until " + fmt.fmt_when(run["ends"])) if going else "Finished", run["shown"], run["opened"],
+                       run["visits"], run["before"]))
+        state.text(n["sponsor_text"], line)
+
+    @handle("sponsor_button", "click")
+    def sponsor_button_click(self, **event_args):
+        self._sponsor(state.call("ask_sponsor", self.place_id), "Asked. A person at MonShop looks at it first.")
+
+    @handle("sponsor_stop", "click")
+    def sponsor_stop_click(self, **event_args):
+        self._sponsor(state.call("stop_sponsor", self.data["sponsor"]["runs"][0]["id"]), "Stopped.")
+
+    def _sponsor(self, res, message):
+        if res is not state.FAIL:
+            self.data["sponsor"] = res
+            self._render_sponsor()
+            state.toast(message, "ok")
 
     # ------------------------------------------------------------ posting
     def _picked(self, event):
