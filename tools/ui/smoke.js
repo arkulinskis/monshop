@@ -177,7 +177,7 @@
     await signOut();
 
     // ---- admin (ADMIN_EMAILS in server_code/common.py): sign up the first time, sign in after that
-    const adminPw = 'Ms-smoke-adm-93Kx-7q';
+    const adminPw = 'Ms-seed-93Kx-7q';
     if (!(await authDialog('signup', 'Admin Tester', 'admin@example.com', adminPw))) {
       if (!(await authDialog('login', '', 'admin@example.com', adminPw))) throw new Error('admin sign-in failed');
     }

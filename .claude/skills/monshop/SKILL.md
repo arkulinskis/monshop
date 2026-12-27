@@ -150,7 +150,7 @@ approvals/rejections email the owner (Email service).
 
 - **Fraunces misdraws macrons** (Latvian a/e/i/u with a bar): names people type (shops, items, specials, ideas) use
   Figtree via `.nm`, `.sp-special .s-t` and friends. Put any new user-typed heading in `.nm`.
-- Tomato buttons are ~3.4:1 contrast (below WCAG AA): darken when next restyling.
+- Tomato buttons use #D2401F (4.6:1 with white, since 2026-12-26); --tomato itself is too light for white text.
 - Attributes first set to None use `state.loose(None)` for the validator (the browser's Python has no `typing`).
 - OpenStreetMap tiles 403 without a Referer: the map sends one. Don't remove it.
 - monshop.ca is the only non-.com domain (Namecheap). A new SSL error after DNS changes is usually propagation.

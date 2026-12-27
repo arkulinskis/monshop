@@ -16,7 +16,7 @@
   --line: #F0E6D7;
   --line-2: #E3D6C3;
   --tomato: #EE5235;
-  --tomato-d: #C83E24;
+  --tomato-d: #BE3A21;
   --tomato-l: #FFE7DF;
   --teal: #0F7D73;
   --teal-d: #0A5F57;
@@ -220,11 +220,11 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .ms-btn, .anvil-role-ms-btn > button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border: 0; border-radius: 999px; padding: 11px 20px; cursor: pointer; text-decoration: none !important;
-  font: 700 15.5px/1.2 var(--body); background: var(--tomato); color: #fff !important;
-  box-shadow: 0 2px 0 var(--tomato-d); transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  font: 700 15.5px/1.2 var(--body); background: #D2401F; color: #fff !important;
+  box-shadow: 0 2px 0 #A32F17; transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
   -webkit-tap-highlight-color: transparent; white-space: nowrap;
 }
-.ms-btn:hover, .anvil-role-ms-btn > button:hover { background: #F2654A; }
+.ms-btn:hover, .anvil-role-ms-btn > button:hover { background: #BE3A21; }
 .ms-btn:active, .anvil-role-ms-btn > button:active { transform: translateY(2px); box-shadow: 0 0 0 var(--tomato-d); }
 .ms-btn.teal, .anvil-role-ms-btn.anvil-role-teal > button { background: var(--teal); box-shadow: 0 2px 0 var(--teal-d); }
 .ms-btn.teal:hover, .anvil-role-ms-btn.anvil-role-teal > button:hover { background: #13897E; }
@@ -1289,6 +1289,7 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
 .ms2-age { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; } .ms2-fresh { color: var(--teal-d); font-weight: 700; } .ms2-old { color: #7A4A00; font-weight: 600; }
 .ms2-num { background: var(--teal-d) !important; color: #fff !important; font-weight: 800; }
 .ms2-pass-st { margin-top: 8px; font-weight: 700; }
+@media (max-width: 480px) { .ms-pass .word { gap: 10px; padding: 14px 12px; } .ms-pass .word .e { font-size: 30px; } .ms-pass .word .w { font-size: 20px; letter-spacing: 0; } }
 .ms2-on, .anvil-role-ms2-on > button { background: var(--teal-l) !important; border-color: var(--teal-d) !important; }
 .ms2-news { margin: 26px 0 28px; } .ms2-news h2 { margin: 0 0 6px; font-size: 24px; }
 .ms2-mail { margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line-2); } .ms2-mail p { margin: 4px 0 0; }
@@ -1332,7 +1333,7 @@ input.anvil-role-ask-input, .anvil-role-ask-input input { border: 0; border-bott
 .ms2-walk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: start; } .ms2-walk-map { position: sticky; top: calc(var(--header-h) + 16px); } .ms2-walk-map .ms-map { height: min(68vh, 620px); }
 .ms2-stop { display: flex; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line-2); } .ms2-stop-n { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--teal-d); color: #fff; font-weight: 800; display: grid; place-items: center; }
 
-.ms2-sheet { background: #fff; padding: clamp(20px, 5vw, 54px); border-radius: 6px; box-shadow: 0 2px 18px rgba(33, 28, 51, .12); max-width: 820px; box-sizing: border-box; } .ms2-sheet h1 { font-size: clamp(30px, 4vw, 42px); margin: 0; } .ms2-sheet h2 { font-size: 21px; margin: 24px 0 8px; } .ms2-sheet footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line-2); font-size: 13.5px; color: var(--ink-2); }
+.ms2-sheet .ms2-nums dd { font-size: 27px; } .ms2-sheet { background: #fff; padding: clamp(20px, 5vw, 54px); border-radius: 6px; box-shadow: 0 2px 18px rgba(33, 28, 51, .12); max-width: 820px; box-sizing: border-box; } .ms2-sheet h1 { font-size: clamp(30px, 4vw, 42px); margin: 0; } .ms2-sheet h2 { font-size: 21px; margin: 24px 0 8px; } .ms2-sheet footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line-2); font-size: 13.5px; color: var(--ink-2); }
 
 .po-line span { display: block; } .sk-nums dl { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 @media (max-width: 860px) { .ms2-walk { grid-template-columns: minmax(0, 1fr); gap: 20px; } .ms2-walk-map { position: static; order: -1; } .ms2-walk-map .ms-map { height: 300px; } }

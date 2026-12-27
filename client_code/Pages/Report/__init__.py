@@ -68,7 +68,7 @@ class Report(ReportTemplate):
             card["need"], card["perk"], card["earned"], card["limit"], card["given"])) if card else "")
         state.text(d["rules"], "How we count: a visit is one person at one shop on one day, tapped by the shopkeeper. A page visit is one opening of a "
                                "shop's web page, robots left out. Totals cover all shops that were in for the whole week. A total is left out when fewer than %d shops "
-                               "were in, or when the visits came from shops of fewer than %d shopkeepers, so no shop's own number can be read from it." % (r["rules"]["shops"], r["rules"]["givers"]))
+                               "were in, or when the visits came from shops of fewer than %d shopkeepers besides whoever runs this page, so no shop's own number can be read from it." % (r["rules"]["shops"], r["rules"]["givers"]))
 
     def _list(self, box, lines):
         box.innerHTML = ""
